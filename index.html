@@ -195,4 +195,683 @@ function rday(){return Math.floor(Date.UTC(new Date().getFullYear(),new Date().g
 function el(tag,txt,parent){const x=document.createElement(tag);x.textContent=txt;parent.append(x);return x}
 function researchRender(){rp.replaceChildren();let migrated;try{migrated=HiddenPathV3.merge(s,researchPack,()=>[],rday())}catch(e){el('p',e.message,rp);return}let day=rday();let nodes=researchPack.nodes;let tracks=migrated.hiddenPathV3.tracks;el('p',nodes.length+' research cards · '+Object.keys(tracks).length+' started. Grades describe evidence, not powers.',rp);let filter=el('select','',rp);for(const [v,t] of [['all','All branches'],...researchPack.trees.map(t=>[t.id,t.name])]){let o=el('option',t,filter);o.value=v}let list=el('div','',rp);function cards(){list.replaceChildren();for(const n of nodes.filter(n=>filter.value==='all'||n.tree===filter.value)){let det=el('details','',list);let st;try{st=HiddenPathV3.status(migrated,researchPack,n.id,Math.min(s.level+1,10),day)}catch(e){st={open:false,why:'Invalid record'}};el('summary',n.name+' · '+n.evidence+' · '+(st.open?st.rankName:st.why),det);el('p',n.description,det);el('p','Practice: '+n.exercise.text,det);el('p','Duty: '+n.dutyDay.text,det);el('p','Safety: '+n.limitsAndSafety,det);el('p','Assessment: '+n.outcome,det);if(n.sourceCheckNeeded)el('p','Source verification pending.',det);if(!st.open||n.safeConditions.length)continue;for(const [type,label,extra] of [['read','Mark studied',{}],['session','Log full practice',{size:'full'}],['session','Log short practice',{size:'duty'}]]){if(type==='session'&&n.measurement.class==='KNOW')continue;let b=el('button',label,det);b.onclick=()=>{try{s=HiddenPathV3.record(migrated,researchPack,n.id,type,{day,...extra},Math.min(s.level+1,10));save();researchRender()}catch(e){alert(e.message)}}}}}filter.onchange=cards;cards()}
 const oldRender=render;render=function(){oldRender();researchRender()};researchRender();
-</script></html>
+</script><script>/* ===== V11 START ===== */
+/* THE HIDDEN PATH · V11 LESSON ENGINE 11.0.0
+   Reusable lesson engine. No libraries, no network, no tracking.
+   Part 1 (core) is pure logic and runs in Node for tests. Part 2 (UI) needs a browser.
+   All new data lives under save.v11. Existing keys are never edited here. */
+(function (root) {
+'use strict';
+const VERSION = '11.0.0', SCHEMA = 1, KEY = 'v11';
+const clone = o => JSON.parse(JSON.stringify(o));
+const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o);
+
+/* ---------- random numbers: seeded, so every trial can be reproduced ---------- */
+function rng(seed) {
+  let a = seed >>> 0;
+  const f = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  f.int = n => Math.floor(f() * n);
+  f.pick = a => a[f.int(a.length)];
+  f.shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = f.int(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  return f;
+}
+const newSeed = () => (Date.now() ^ Math.floor(Math.random() * 4294967296)) >>> 0;
+
+/* ---------- statistics ---------- */
+const logF = n => { let s = 0; for (let i = 2; i <= n; i++) s += Math.log(i); return s; };
+/* One-sided Fisher exact test: chance of a gain this large if nothing had really changed. */
+function gainChance(r1, n1, r2, n2) {
+  const R = r1 + r2, N = n1 + n2, base = logF(R) + logF(N - R) + logF(n1) + logF(n2) - logF(N); let p = 0;
+  for (let x = r2; x <= Math.min(R, n2); x++) { const a = R - x; if (a < 0 || a > n1) continue; p += Math.exp(base - logF(x) - logF(n2 - x) - logF(a) - logF(n1 - a)); }
+  return Math.min(1, p);
+}
+function gainVerdict(b, e) {
+  if (!b || !e || !b.n || !e.n) return { key: 'none', text: 'Not enough data yet' };
+  const d = e.r / e.n - b.r / b.n, p = gainChance(b.r, b.n, e.r, e.n);
+  if (d > 0 && p <= 0.05) return { key: 'clear', text: 'Clear gain', d, p };
+  if (d > 0) return { key: 'maybe', text: 'Higher, but could be luck', d, p };
+  if (d === 0) return { key: 'same', text: 'No change', d, p };
+  return { key: 'lower', text: 'Lower this time', d, p };
+}
+
+/* ---------- adaptive difficulty: two right in a row goes deeper, one miss goes shallower ---------- */
+function staircase(start, min, max) {
+  let level = Math.max(min, Math.min(max, start)), run = 0;
+  return { get level() { return level; }, answer(ok) { if (ok) { if (++run >= 2) { run = 0; level = Math.min(max, level + 1); } } else { run = 0; level = Math.max(min, level - 1); } return level; } };
+}
+
+/* ---------- days: whole numbers in the player's own time zone ---------- */
+const dayNum = (d = new Date()) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+const dayText = n => new Date(n * 86400000).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+/* ---------- lesson rules. Belief-only subjects can never produce an ability score ---------- */
+const GRADES = ['A', 'B', 'C', 'D', 'E'];
+const TREES = ['Mental Mastery', 'Spiritual Mastery', 'Intuitive Mastery', 'Inner Alchemy', 'Mystical Knowledge', 'Mastery of Will', 'Energy and Vitality', 'Grimoire'];
+const TYPES = {};                                   // trial types by name
+function registerType(name, def) { if (typeof def.make !== 'function') throw new Error('Trial type needs make()'); TYPES[name] = def; }
+function validateLesson(L) {
+  const e = [];
+  if (!L || !/^[A-Z]{1,3}\d{1,3}$/.test(L.id || '')) e.push('id must look like L01');
+  if (!TREES.includes(L.tree)) e.push('unknown tree');
+  if (!GRADES.includes(L.evidence)) e.push('evidence must be A to E');
+  if (!Array.isArray(L.skills) || !L.skills.length) e.push('needs skills');
+  if (!Array.isArray(L.test) || !L.test.length) e.push('needs a fixed test form');
+  (L.test || []).forEach(t => { if (!TYPES[t.type]) e.push('unknown trial type ' + t.type); if (!(L.skills || []).some(s => s.id === t.skill)) e.push('unknown skill ' + t.skill); });
+  if ('CDE'.includes(L.evidence) && (L.skills || []).some(s => s.measures !== 'knowledge')) e.push('C, D and E lessons may only measure knowledge');
+  if (L.supernaturalAbility !== false) e.push('supernaturalAbility must be false');
+  return e;
+}
+
+/* ---------- save data ---------- */
+function blank() { return { schema: SCHEMA, settings: { timed: true, colorSafe: false }, lessons: {}, missions: [], rest: [], dossiers: [] }; }
+function blankLesson() { return { sessions: [], levels: {}, best: {}, seen: {}, active: null }; }
+const okScore = x => isObj(x) && Number.isInteger(x.r) && Number.isInteger(x.n) && x.n >= 0 && x.r >= 0 && x.r <= x.n;
+function validV11(v) {
+  try {
+    return isObj(v) && v.schema === SCHEMA && isObj(v.settings) && isObj(v.lessons) && Array.isArray(v.missions) && Array.isArray(v.rest) && Array.isArray(v.dossiers) &&
+      Object.values(v.lessons).every(l => isObj(l) && isObj(l.levels) && isObj(l.best) && isObj(l.seen) && Array.isArray(l.sessions) &&
+        l.sessions.every(s => isObj(s) && Number.isInteger(s.day) && ['full', 'duty', 'check'].includes(s.kind) &&
+          ['baseline', 'exam', 'practice'].every(k => s[k] === undefined || (isObj(s[k]) && Object.values(s[k]).every(okScore))))) &&
+      v.missions.every(m => isObj(m) && Number.isInteger(m.day) && typeof m.id === 'string');
+  } catch (e) { return false; }
+}
+/* Adds v11 data when missing. Unreadable data is set aside, never deleted. Newer data stops the engine. */
+function ensure(save) {
+  if (!isObj(save)) throw new Error('Save is not an object');
+  const v = save[KEY];
+  if (v === undefined) save[KEY] = blank();
+  else if (isObj(v) && Number(v.schema) > SCHEMA) throw new Error('This save was made by a newer version. Nothing was changed.');
+  else if (!validV11(v)) { (save.v11SetAside = save.v11SetAside || []).push(v); save[KEY] = blank(); }
+  return save[KEY];
+}
+const lessonData = (save, id) => { const v = ensure(save); return v.lessons[id] || (v.lessons[id] = blankLesson()); };
+const total = s => Object.values(s || {}).reduce((t, x) => ({ r: t.r + x.r, n: t.n + x.n }), { r: 0, n: 0 });
+const pct = x => x && x.n ? Math.round(100 * x.r / x.n) : null;
+const PASS = 0.6, SHOWN = 0.8, GAPS = [1, 7, 30, 90];
+const atLeast = (x, f) => !!(x && x.n) && x.r / x.n >= f - 1e-9;
+
+/* A session counts only if it was answered at a readable pace. */
+function accept(session) { return !(session.answers >= 8 && session.rushed / session.answers > 0.25); }
+
+/* ---------- the seven separate measures ---------- */
+function metrics(save, L, today) {
+  const v = ensure(save), d = lessonData(save, L.id), S = d.sessions.filter(s => s.day <= today && s.accepted !== false);
+  const tests = S.filter(s => s.exam), last = tests[tests.length - 1], firstBase = S.find(s => s.baseline);
+  const passed = tests.filter(s => atLeast(total(s.exam), SHOWN)), d0 = passed.length ? passed[0].day : null;
+  const held = g => d0 !== null && passed.some(s => s.day - d0 >= g);
+  const mid = d0 !== null && passed.some(s => s.day - d0 >= 30 && s.day - d0 < 90);
+  const later = tests.filter(s => d0 !== null && s.day > d0);
+  const kn = S.filter(s => s.knowledge), know = kn.length ? kn[kn.length - 1].knowledge : null;
+  const apps = v.missions.filter(m => m.lesson === L.id && m.done && m.day <= today), checked = apps.filter(m => m.partner);
+  const days = new Set(S.map(s => s.day).concat(apps.map(m => m.day))), recent = [...days].filter(x => x > today - 28).length;
+  let state = 'New';
+  if (S.length) state = 'In training';
+  if (d0 !== null) state = 'Shown';
+  if (held(7)) state = 'Held for a week';
+  if (held(30)) state = 'Retained';
+  if (held(90) && mid && apps.length >= 3) state = 'Mastered';
+  const due = d0 === null ? null : GAPS.find(g => !held(g));
+  /* A gap is measured from the first strong exam, so a missed day only delays a check. It is never lost. */
+  return {
+    knowledge: know, accuracy: last ? total(last.exam) : null, bySkill: last ? last.exam : null,
+    retention: later.length ? { last: total(later[later.length - 1].exam), days: later[later.length - 1].day - d0 } : null,
+    consistency: { last28: recent, all: days.size },
+    improvement: gainVerdict(firstBase && total(firstBase.baseline), last && total(last.exam)), baseline: firstBase ? total(firstBase.baseline) : null, baseBySkill: firstBase ? firstBase.baseline : null,
+    application: { done: apps.length, partnerChecked: checked.length },
+    mastery: state, nextCheck: due === undefined || due === null ? null : { gap: due, day: d0 + due, ready: today >= d0 + due },
+    supernaturalAbility: false
+  };
+}
+/* Points for the charts: average test or practice accuracy per day, week or month. */
+function series(save, L, span, today) {
+  const S = lessonData(save, L.id).sessions.filter(s => s.accepted !== false), n = { day: 7, week: 8, month: 6 }[span], out = [];
+  const ym = x => { const t = new Date(x * 86400000); return t.getUTCFullYear() * 12 + t.getUTCMonth(); };
+  for (let i = n - 1; i >= 0; i--) {
+    let hit, label;
+    if (span === 'day') { hit = s => s.day === today - i; label = dayText(today - i); }
+    else if (span === 'week') { hit = s => s.day <= today - 7 * i && s.day > today - 7 * i - 7; label = dayText(today - 7 * i - 6); }
+    else { const m = ym(today) - i; hit = s => ym(s.day) === m; label = new Date(Date.UTC(Math.floor(m / 12), m % 12, 1)).toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }); }
+    const t = S.filter(hit).filter(s => s.exam).map(s => total(s.exam)).reduce((a, x) => ({ r: a.r + x.r, n: a.n + x.n }), { r: 0, n: 0 });
+    out.push({ label, value: pct(t), n: t.n });
+  }
+  return out;
+}
+
+/* ---------- the room: pictures made by code, so there is no artwork to download ---------- */
+const COLORS = { red: '#d9534f', blue: '#5b9bea', green: '#58b882', gold: '#efc04f', purple: '#a57be0', white: '#ece6d8' };
+const CN = Object.keys(COLORS), SHELF = ['top', 'second', 'third', 'bottom'], COLS = 4, ROWS = 4, CELLS = 16;
+const K = '#17131f';
+const ITEMS = {
+  candle: c => `<path d="M-15 30h30l-4-7h-22z" fill="#8a6b3b"/><rect x="-8" y="-8" width="16" height="32" rx="2" fill="${c}"/><path d="M0-32c7 9 7 15 0 21c-7-6-7-12 0-21z" fill="#ffd98a"/>`,
+  book: c => `<rect x="-24" y="-28" width="46" height="58" rx="4" fill="${c}"/><path d="M-24 22h46v8h-42a4 4 0 0 1-4-4z" fill="#f2ead6"/><path d="M-14-28v50" stroke="${K}" stroke-width="3" opacity=".45"/><path d="M4-14l8 9-8 9-8-9z" fill="${K}" opacity=".45"/>`,
+  key: c => `<g fill="none" stroke="${c}" stroke-width="7"><circle cy="-15" r="12"/><path d="M0-3v33M0 14h13M0 26h10"/></g>`,
+  bell: c => `<path d="M0-30c17 0 18 18 19 32l8 13h-54l8-13c1-14 2-32 19-32z" fill="${c}"/><circle cy="22" r="7" fill="${c}"/><path d="M-24 13h48" stroke="${K}" stroke-width="3" opacity=".45"/>`,
+  hourglass: c => `<path d="M-15-24h30c0 15-10 17-10 24s10 9 10 24h-30c0-15 10-17 10-24s-10-9-10-24z" fill="#dfeaf0" opacity=".85"/><path d="M-9 24c2-9 6-11 9-11s7 2 9 11z" fill="${c}"/><path d="M-9-14h18l-9 12z" fill="${c}"/><path d="M-21-28h42M-21 28h42" stroke="${c}" stroke-width="7"/>`,
+  goblet: c => `<path d="M-19-28h38c0 22-7 32-19 32s-19-10-19-32z" fill="${c}"/><path d="M0 2v20M-14 27h28" stroke="${c}" stroke-width="7"/><path d="M-13-20h26" stroke="${K}" stroke-width="3" opacity=".4"/>`,
+  lantern: c => `<path d="M-9-22a9 9 0 0 1 18 0" fill="none" stroke="${c}" stroke-width="5"/><path d="M-19-14l6-9h26l6 9z" fill="${c}"/><rect x="-15" y="-14" width="30" height="36" fill="#ffe0a0"/><path d="M-15-14v36M15-14v36M0-14v36" stroke="${c}" stroke-width="4"/><rect x="-20" y="21" width="40" height="8" rx="2" fill="${c}"/>`,
+  scroll: c => `<rect x="-19" y="-22" width="38" height="44" fill="#f2ead6"/><rect x="-25" y="-29" width="50" height="11" rx="5" fill="${c}"/><rect x="-25" y="18" width="50" height="11" rx="5" fill="${c}"/><path d="M-11-8h22M-11 1h22M-11 10h14" stroke="${K}" stroke-width="3" opacity=".55"/>`,
+  compass: c => `<circle r="27" fill="${c}"/><circle r="19" fill="#f2ead6"/><path d="M0-15l6 15-6 15-6-15z" fill="${K}"/><path d="M0-15l6 15h-12z" fill="#c0392b"/>`,
+  feather: c => `<path d="M20-31c5 26-9 45-31 47c-1-22 10-41 31-47z" fill="${c}"/><path d="M14-22L-20 30" stroke="${K}" stroke-width="3"/>`,
+  shell: c => `<path d="M0 26C-34 12-31-22 0-28c31 6 34 40 0 54z" fill="${c}"/><path d="M0 26L-17-17M0 26V-27M0 26L17-17" stroke="${K}" stroke-width="3" opacity=".45"/>`,
+  crown: c => `<path d="M-28 20l-3-39 16 15L0-29l15 25 16-15-3 39z" fill="${c}"/><path d="M-26 27h52" stroke="${c}" stroke-width="7"/><circle cy="8" r="5" fill="${K}" opacity=".5"/>`,
+  globe: c => `<circle cy="-6" r="22" fill="${c}"/><path d="M-22-6h44M0-28c-13 13-13 31 0 44M0-28c13 13 13 31 0 44" fill="none" stroke="${K}" stroke-width="2.5" opacity=".5"/><path d="M0 17v9M-14 29h28" stroke="#b08a4a" stroke-width="6"/>`,
+  vase: c => `<path d="M-9-29h18l-4 12c18 9 19 34 6 46h-22c-13-12-12-37 6-46z" fill="${c}"/><path d="M-17 0h34" stroke="${K}" stroke-width="4" opacity=".4"/>`,
+  anchor: c => `<g fill="none" stroke="${c}" stroke-width="6.5"><circle cy="-23" r="6"/><path d="M0-17v45M-14-7h28M-25 8c1 13 12 20 25 20s24-7 25-20"/></g>`,
+  chest: c => `<path d="M-28-4c0-28 56-28 56 0z" fill="${c}"/><rect x="-28" y="-2" width="56" height="29" fill="${c}"/><path d="M-28-2h56" stroke="${K}" stroke-width="4"/><rect x="-6" y="-7" width="12" height="15" rx="2" fill="#f2ead6"/>`,
+  mirror: c => `<ellipse cy="-10" rx="20" ry="21" fill="${c}"/><ellipse cy="-10" rx="13" ry="14" fill="#cfe3ee"/><path d="M-6-16l8-6" stroke="#fff" stroke-width="3"/><path d="M0 11v19" stroke="${c}" stroke-width="8"/>`,
+  telescope: c => `<g transform="rotate(-28)"><rect x="-30" y="-6" width="24" height="12" fill="#b08a4a"/><rect x="-8" y="-9" width="20" height="18" fill="${c}"/><rect x="11" y="-12" width="20" height="24" rx="2" fill="${c}"/></g><path d="M0 4L-10 30M0 4l10 26" stroke="#8a6b3b" stroke-width="5"/>`
+};
+const IN = Object.keys(ITEMS), an = w => (/^[aeiou]/.test(w) ? 'an ' : 'a ') + w;
+const roomSize = L => Math.min(14, 4 + L), roomTime = L => Math.max(2200, 5200 - 250 * L);
+function makeRoom(r, n) {
+  const kinds = r.shuffle(IN).slice(0, n), at = r.shuffle([...Array(CELLS).keys()]).slice(0, n), cells = Array(CELLS).fill(null);
+  kinds.forEach((k, i) => { cells[at[i]] = { k, c: r.pick(CN) }; });
+  return cells;
+}
+const full = c => c.map((x, i) => x ? i : -1).filter(i => i >= 0), empty = c => c.map((x, i) => x ? -1 : i).filter(i => i >= 0);
+const absent = (r, c) => r.pick(IN.filter(k => !c.some(x => x && x.k === k)));
+const say = x => x.c + ' ' + x.k, shelfOf = i => SHELF[Math.floor(i / COLS)];
+function changeRoom(cells, r, kind) {
+  const b = cells.map(x => x && { ...x }), f = full(b), i = r.pick(f); let spots = [i], text;
+  if (kind === 'remove') { text = `The ${say(b[i])} is gone.`; b[i] = null; }
+  else if (kind === 'add') { const j = r.pick(empty(b)); b[j] = { k: absent(r, b), c: r.pick(CN) }; spots = [j]; text = `${an(say(b[j]))} appeared.`; }
+  else if (kind === 'recolor') { const old = b[i].c; b[i].c = r.pick(CN.filter(c => c !== old)); text = `The ${old} ${b[i].k} turned ${b[i].c}.`; }
+  else if (kind === 'replace') { const old = say(b[i]); b[i] = { k: absent(r, b), c: b[i].c }; text = `The ${old} became ${an(say(b[i]))}.`; }
+  else if (kind === 'move') { const j = r.pick(empty(b)); b[j] = b[i]; b[i] = null; spots = [i, j]; text = `The ${say(b[j])} moved to the ${shelfOf(j)} shelf.`; }
+  else { const j = r.pick(f.filter(x => x !== i)); [b[i], b[j]] = [b[j], b[i]]; spots = [i, j]; text = `The ${say(b[i])} and the ${say(b[j])} traded places.`; }
+  return { cells: b, spots, text: text[0].toUpperCase() + text.slice(1), kind };
+}
+function roomSvg(cells, o = {}) {
+  const w = 360, h = 372, X = i => 53 + (i % COLS) * 84.7, Y = i => 46 + Math.floor(i / COLS) * 90;
+  const g = cells.map((x, i) => x ? `<g transform="translate(${X(i)} ${Y(i)})">${ITEMS[x.k](COLORS[x.c])}</g>` : '').join('');
+  const marks = (o.mark || []).map(i => `<circle cx="${X(i)}" cy="${Y(i)}" r="42" fill="none" stroke="${o.markColor || '#ffe39a'}" stroke-width="4"/>`).join('');
+  const id = 'g' + Math.random().toString(36).slice(2, 8);
+  return `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true"><defs><radialGradient id="${id}" cx=".5" cy=".36" r=".78"><stop offset="0" stop-color="#5a4762"/><stop offset=".55" stop-color="#2f2740"/><stop offset="1" stop-color="#171323"/></radialGradient></defs><rect width="${w}" height="${h}" rx="16" fill="url(#${id})"/><path d="M8 ${h - 8}V70C8 28 60 8 180 8s172 20 172 62v${h - 78}" fill="none" stroke="#75603d" stroke-width="3" opacity=".7"/>${[0, 1, 2, 3].map(k => `<rect x="14" y="${78 + k * 90}" width="332" height="9" rx="2" fill="#6b4d2e"/><rect x="14" y="${85 + k * 90}" width="332" height="4" fill="#2b1d12"/>`).join('')}${o.veil ? `<rect width="${w}" height="${h}" rx="16" fill="#171323"/>` : g + marks}</svg>`;
+}
+/* Things a room can never prove. Every line is a guess about people, purpose or time. */
+const GUESS = {
+  candle: 'Someone was here a few minutes ago.', book: 'The owner loves to read.', key: 'The key opens a door in this building.', bell: 'The bell is rung to call for help.', hourglass: 'Someone was timing a secret meeting.', goblet: 'A guest drank from the goblet last night.',
+  lantern: 'Someone plans to travel after dark.', scroll: 'The scroll holds an important message.', compass: 'The compass belongs to a sailor.', feather: 'Someone was writing a letter.', shell: 'The shell came from a faraway beach.', crown: 'The crown belonged to a king.',
+  globe: 'The owner has traveled the world.', vase: 'The vase was a gift.', anchor: 'The owner once served at sea.', chest: 'The chest is full of coins.', mirror: 'The mirror is used every morning.', telescope: 'The owner studies the stars.'
+};
+function claim(cells, r, truth) {
+  const f = full(cells), i = r.pick(f), x = cells[i], form = r.int(3);
+  if (truth === 'assumed') return GUESS[x.k];
+  const ok = truth === 'seen';
+  if (form === 0) return `The ${x.k} is on the ${ok ? shelfOf(i) : r.pick(SHELF.filter(s => s !== shelfOf(i)))} shelf.`;
+  if (form === 1) return ok ? `There is ${an(x.k)} in the room.` : `There is ${an(absent(r, cells))} in the room.`;
+  const row = r.int(ROWS), n = cells.slice(row * COLS, row * COLS + COLS).filter(Boolean).length, m = ok ? n : (n === 0 ? 2 : n === COLS ? COLS - 1 : n + (r() < .5 ? 1 : -1));
+  return `The ${SHELF[row]} shelf holds ${m === 0 ? 'no objects' : m === 1 ? '1 object' : m + ' objects'}.`;
+}
+
+/* ---------- trial types. make() returns plain data with one known right answer ---------- */
+const easyKinds = ['remove', 'add'], midKinds = ['remove', 'recolor', 'replace', 'move'], hardKinds = ['recolor', 'replace', 'move', 'swap'];
+registerType('spot', {   // attention and change detection
+  make(r, o) {
+    const L = o.level, n = roomSize(L); let kind = o.kind || r.pick(L <= 3 ? easyKinds : L <= 6 ? midKinds : hardKinds);
+    if (o.colorSafe && kind === 'recolor') kind = 'replace';
+    const a = makeRoom(r, n), b = changeRoom(a, r, kind);
+    return { type: 'spot', level: L, a, b: b.cells, answer: b.spots, text: b.text, kind, ms: roomTime(L) };
+  },
+  score: (t, x) => t.answer.includes(x)
+});
+registerType('recall', {   // memory accuracy, including questions about things that were never there
+  make(r, o) {
+    const L = o.level, cells = makeRoom(r, roomSize(L)); let kind = o.kind || r.pick(L <= 2 ? ['which', 'where'] : ['which', 'where', 'color', 'trap']);
+    if (o.colorSafe && kind === 'color') kind = 'where';
+    const i = r.pick(full(cells)), x = cells[i], NONE = 'It was not there'; let q, options, answer;
+    if (kind === 'which') { const ab = r.shuffle(IN.filter(k => !cells.some(c => c && c.k === k))).slice(0, 3); options = r.shuffle([x.k, ...ab]); answer = options.indexOf(x.k); q = 'Which of these was in the room?'; }
+    else if (kind === 'color') { options = r.shuffle([x.c, ...r.shuffle(CN.filter(c => c !== x.c)).slice(0, 3)]).concat(NONE); answer = options.indexOf(x.c); q = `What color was the ${x.k}?`; }
+    else if (kind === 'where') { options = SHELF.map(s => s[0].toUpperCase() + s.slice(1) + ' shelf').concat(NONE); answer = Math.floor(i / COLS); q = `Which shelf held the ${x.k}?`; }
+    else { options = SHELF.map(s => s[0].toUpperCase() + s.slice(1) + ' shelf').concat(NONE); answer = 4; q = `Which shelf held the ${absent(r, cells)}?`; }
+    return { type: 'recall', level: L, a: cells, q, options, answer, kind, ms: roomTime(L) + 600 };
+  },
+  score: (t, x) => x === t.answer
+});
+registerType('sort', {   // evidence against assumption
+  make(r, o) {
+    const cells = makeRoom(r, Math.min(9, 4 + Math.ceil(o.level / 2))), truth = o.kind || r.pick(['seen', 'assumed', 'wrong']);
+    return { type: 'sort', level: o.level, a: cells, q: claim(cells, r, truth), options: ['Seen', 'Assumed', 'Wrong'], answer: ['seen', 'assumed', 'wrong'].indexOf(truth), kind: truth };
+  },
+  score: (t, x) => x === t.answer
+});
+registerType('choice', {   // scenario decisions and knowledge trials, drawn from a bank with least-seen first
+  make(r, o) {
+    const bank = o.bank, seen = o.seen || {}, low = Math.min(...bank.map(b => seen[b.id] || 0)), b = r.pick(bank.filter(b => (seen[b.id] || 0) === low)), order = r.shuffle(b.options.map((_, i) => i));
+    return { type: 'choice', level: o.level || 1, id: b.id, topic: b.topic, q: b.q, options: order.map(i => b.options[i]), answer: order.indexOf(0), why: b.why };
+  },
+  score: (t, x) => x === t.answer
+});
+registerType('forecast', {   // predict a number, then compare with what happened
+  make: (r, o) => ({ type: 'forecast', level: 1, q: o.q, max: o.max, options: [...Array(o.max + 1).keys()].map(String), answer: null }),
+  score: (t, x, actual) => Math.abs(x - actual) <= 1
+});
+registerType('witness', {   // situational awareness: three accounts, one does not match the room
+  make(r, o) {
+    const cells = makeRoom(r, 8), who = r.shuffle(['Aldric', 'Maren', 'Tobin', 'Isolde', 'Corvin', 'Bea']).slice(0, 3), liar = r.int(3), used = new Set();
+    const lines = who.map((_, i) => { let s; do s = claim(cells, r, i === liar ? 'wrong' : 'seen'); while (used.has(s)); used.add(s); return s; });
+    return { type: 'witness', level: 5, a: cells, who, lines, options: who, answer: liar, ms: 8000 };
+  },
+  score: (t, x) => x === t.answer
+});
+
+/* Builds the fixed test form. The first test and the final exam use the same recipe and the same difficulty. */
+function buildTest(L, seed, opts = {}) {
+  const r = rng(seed), seen = { ...(opts.seen || {}) }, by = {};
+  L.test.forEach(t => { for (let i = 0; i < t.count; i++) { const o = { level: L.testLevel, colorSafe: opts.colorSafe, kind: t.kinds && t.kinds[i % t.kinds.length], bank: t.bank && L.banks[t.bank], seen }; const x = TYPES[t.type].make(r, o); if (x.id) seen[x.id] = (seen[x.id] || 0) + 1; x.skill = t.skill; (by[t.skill] = by[t.skill] || []).push(x); } });
+  return { trials: L.skills.flatMap(s => r.shuffle(by[s.id] || [])), seen };
+}
+function makeTrial(L, skill, level, seed, opts = {}) {
+  const r = rng(seed), pool = L.training[skill], t = pool[(opts.i || 0) % pool.length], x = TYPES[t.type].make(r, { level, colorSafe: opts.colorSafe, bank: t.bank && L.banks[t.bank], seen: opts.seen });
+  x.skill = skill; return x;
+}
+const core = { VERSION, SCHEMA, KEY, GAPS, PASS, SHOWN, TREES, TYPES, registerType, validateLesson, rng, newSeed, gainChance, gainVerdict, staircase, dayNum, dayText, blank, validV11, ensure, lessonData, metrics, series, total, pct, atLeast, accept, makeRoom, changeRoom, claim, roomSvg, roomSize, roomTime, buildTest, makeTrial, ITEMS: IN, COLORS: CN, clone, isObj };
+if (typeof module !== 'undefined' && module.exports) module.exports = core;
+root.HPLessonCore = core;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+/* THE HIDDEN PATH · V11 LESSON ENGINE, PART 2: the screens. Needs HPLessonCore and a lesson. */
+(function (root) {
+'use strict';
+if (typeof document === 'undefined') return;
+const C = root.HPLessonCore, QUIT = { quit: true };
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CSS = `
+.v11{position:fixed;inset:0;z-index:50;background:radial-gradient(ellipse at 50% -10%,#3b2d55 0,#171323 46%,#0e0c16);color:#eee7d9;font:17px/1.45 system-ui;overflow:auto;-webkit-overflow-scrolling:touch;padding:max(10px,env(safe-area-inset-top)) 14px max(20px,env(safe-area-inset-bottom));box-sizing:border-box}
+.v11 *{box-sizing:border-box}.v11-in{max-width:460px;margin:auto;min-height:100%;display:flex;flex-direction:column}
+.v11-top{display:flex;gap:10px;align-items:center;margin-bottom:8px}.v11-top button{width:44px;height:44px;min-height:44px;margin:0;padding:0;background:none;border:1px solid #66583d;color:#e4c582;font-size:20px;border-radius:12px}
+.v11-bar{flex:1;height:8px;border-radius:9px;background:#ffffff17;overflow:hidden}.v11-bar i{display:block;height:100%;background:linear-gradient(90deg,#b99a5c,#f8dfa4);border-radius:9px;transition:width .4s}
+.v11 h2{font:600 25px/1.2 Georgia,serif;color:#f0d69c;margin:8px 0 8px}.v11 h3{font:600 18px Georgia,serif;color:#e4c582;margin:14px 0 4px}.v11 p{margin:7px 0}
+.v11-tag{font-size:13px;letter-spacing:.08em;color:#d9bd80}.v11-dim{color:#c2b9ce;font-size:15px}.v11-main{flex:1}
+.v11 .b{display:block;width:100%;min-height:50px;margin:8px 0;padding:12px 14px;border:1px solid #7a6844;border-radius:14px;background:#2a2440;color:#f3ecdd;font:600 17px/1.3 system-ui;text-align:left;touch-action:manipulation}
+.v11 .b.go{background:linear-gradient(110deg,#eed49b,#bd9d5e);color:#211c15;border:0;text-align:center}.v11 .b.ok{background:#1f5a40;border-color:#7ed3a5}.v11 .b.no{background:#6b2b32;border-color:#ee9a9a}.v11 .b:disabled{opacity:1}
+.v11 .b.dim:disabled{opacity:.5}.v11-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.v11-row .b{text-align:center;padding:12px 4px;margin:4px 0}
+.v11 .b:focus-visible,.v11 button:focus-visible{outline:3px solid #ffe39a;outline-offset:2px}
+.v11-room{position:relative;margin:6px auto;max-width:min(100%,54vh)}.v11-room svg{display:block;width:100%;height:auto}.v11-grid{position:absolute;left:2.3%;top:0;width:95.4%;height:97%;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr)}
+.v11-grid button{background:none;border:0;padding:0;margin:0;width:auto;min-height:0;border-radius:14px;touch-action:manipulation}.v11-grid button:active{background:#ffffff22}
+.v11-time{height:6px;border-radius:6px;background:#ffffff1c;overflow:hidden;margin:6px 0}.v11-time i{display:block;height:100%;width:100%;background:#e4c582;transform-origin:left}
+.v11-note{border-left:3px solid #d9bd80;padding:6px 12px;margin:10px 0;background:#ffffff0d;border-radius:0 10px 10px 0}.v11-good{border-color:#7ed3a5}.v11-bad{border-color:#ee9a9a}
+.v11-q{font:600 19px/1.35 Georgia,serif;margin:10px 0}.v11-lamps{font-size:20px;letter-spacing:6px}.v11-lamps .off{opacity:.25;filter:grayscale(1)}
+.v11-cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.v11-card{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:12px;padding:10px}.v11-card b{display:block;font:600 20px Georgia,serif;color:#f0d69c}.v11-card span{font-size:14px;color:#c2b9ce}
+.v11-card.w{grid-column:1/3}.v11 svg text{font:12px system-ui;fill:#d6cde0}.v11-depth{display:flex;gap:3px;margin:4px 0}.v11-depth i{flex:1;height:8px;border-radius:3px;background:#ffffff1c}.v11-depth i.on{background:#e4c582}
+.v11-tabs{display:flex;gap:6px}.v11-tabs .b{min-height:44px;padding:8px;text-align:center;font-size:15px}.v11-tabs .b[aria-pressed=true]{background:#5a4826;border-color:#f0d69c}
+.v11 details{border-top:1px solid #ffffff1f}.v11 summary{padding:12px 0;min-height:44px;color:#e4c582;cursor:pointer}.v11 label.t{display:flex;gap:12px;align-items:center;min-height:48px}.v11 label.t input{width:24px;height:24px;margin:0;accent-color:#d9bd80}
+@keyframes v11in{from{opacity:0;transform:translateY(8px)}}.v11-main>*{animation:v11in .28s both}.v11-main>.v11-room,.v11-main>.v11-time{animation:none}@media(prefers-reduced-motion:reduce){.v11-main>*{animation:none}.v11-bar i{transition:none}}`;
+
+/* host = { get(): current save object, save(): write it, today(): day number, onPass(result): called when the campaign level is earned, onClose() } */
+function Academy(host, L) {
+  const errs = C.validateLesson(L); if (errs.length) throw new Error('Lesson ' + L.id + ': ' + errs.join('; '));
+  let el, main, bar, dead, wake, hiddenAt = 0, hiddenMs = 0, live;
+  const D = () => C.lessonData(host.get(), L.id), V = () => C.ensure(host.get()), today = () => host.today ? host.today() : C.dayNum();
+  const calm = () => root.matchMedia && root.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const onVis = () => { if (document.hidden) { hiddenAt = Date.now(); if (wake) wake('void'); } else if (hiddenAt) { hiddenMs += Date.now() - hiddenAt; hiddenAt = 0; } };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); leave(); } else if (e.key === 'Tab') { const f = [...el.querySelectorAll('button:not(:disabled),summary,input,select')].filter(x => x.offsetParent); if (!f.length) return; if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } };
+  let before;
+  function open() {
+    if (el) return; before = document.activeElement;
+    if (!document.getElementById('v11css')) { const s = document.createElement('style'); s.id = 'v11css'; s.textContent = CSS; document.head.append(s); }
+    el = document.createElement('div'); el.className = 'v11'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', L.title);
+    el.innerHTML = '<div class="v11-in"><div class="v11-top"><button type="button" aria-label="Leave">✕</button><div class="v11-bar" aria-hidden="true"><i style="width:0"></i></div></div><div class="v11-main"></div><div aria-live="polite" style="position:absolute;left:-9999px"></div></div>';
+    main = el.querySelector('.v11-main'); bar = el.querySelector('.v11-bar i'); live = el.querySelector('[aria-live]'); el.querySelector('.v11-top button').onclick = leave;
+    document.body.append(el); document.documentElement.style.overflow = 'hidden'; document.addEventListener('visibilitychange', onVis); document.addEventListener('keydown', onKey); dead = false;
+  }
+  function leave() { dead = true; if (wake) wake('quit'); close(); }
+  function close() { if (!el) return; el.remove(); el = null; document.documentElement.style.overflow = ''; document.removeEventListener('visibilitychange', onVis); document.removeEventListener('keydown', onKey); if (before && before.isConnected) before.focus(); host.onClose && host.onClose(); }
+  const alive = () => { if (dead) throw QUIT; };
+  function screen(html) { alive(); main.innerHTML = html; el.scrollTop = 0; const h = main.querySelector('h2,.v11-q'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } }
+  /* wait for a tap, a time limit, a hidden page or leaving */
+  function wait(setup, ms) {
+    return new Promise((res, rej) => { let t; const end = v => { clearTimeout(t); wake = null; v === 'quit' ? rej(QUIT) : res(v); }; wake = end; if (ms) t = setTimeout(() => end('time'), ms); setup && setup(end); });
+  }
+  const sleep = ms => wait(null, ms);
+  async function tap(sel = '.b') { for (;;) { const v = await wait(end => main.querySelectorAll(sel).forEach((b, i) => b.onclick = () => end(i))); if (v !== 'void') return v; } }
+  async function page(html, btn = 'Continue') { screen(html + `<button type="button" class="b go">${btn}</button>`); await tap('.b.go'); }
+  const roomBox = (cells, o = {}) => `<div class="v11-room">${C.roomSvg(cells, o)}${o.tap ? '<div class="v11-grid">' + cells.map((x, i) => `<button type="button" aria-label="${['Top', 'Second', 'Third', 'Bottom'][Math.floor(i / 4)]} shelf, place ${i % 4 + 1}: ${x ? x.c + ' ' + x.k : 'empty'}"></button>`).join('') + '</div>' : ''}</div>`;
+  const depth = n => `<div class="v11-depth" role="img" aria-label="Depth ${n} of 10">${[...Array(10).keys()].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>`;
+  async function timed(box, ms) {   // shows something for a set time with a shrinking bar
+    screen(box + '<div class="v11-time"><i></i></div>'); const i = main.querySelector('.v11-time i');
+    if (!calm() && i.animate) i.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: ms, easing: 'linear' });
+    return sleep(ms);
+  }
+
+  /* One trial. Returns { ok, ms, x } or null when the page was hidden, so a fresh one can be dealt. */
+  async function trial(t, o) {
+    const quiet = o.test, limit = V().settings.timed ? o.limit || 0 : 0, head = `<div class="v11-tag">${o.head || ''}</div>`, t0ref = { v: 0 };
+    const stretch = V().settings.timed ? 1 : 2;
+    const answerWith = async sel => { t0ref.v = performance.now(); let v; do { v = await wait(end => { const b = [...main.querySelectorAll(sel)]; b.forEach((x, i) => x.onclick = () => { if (performance.now() - t0ref.v >= 350) end(i); }); }, limit ? limit * 1000 : 0); } while (v === undefined); return v; };
+    const done = (ok, x) => ({ ok, x, ms: Math.round(performance.now() - t0ref.v) });
+    const verdict = async (ok, text, btn) => { live.textContent = (ok ? 'Right. ' : 'Not this time. ') + text; const n = document.createElement('div'); n.innerHTML = `<div class="v11-note ${ok ? 'v11-good' : 'v11-bad'}"><b>${ok ? 'Right.' : 'Not this time.'}</b> ${esc(text)}</div>${ok && !btn ? '' : '<button type="button" class="b go">Next</button>'}`; main.append(n); const g = n.querySelector('.go'); if (g) { g.scrollIntoView({ block: 'nearest' }); g.focus({ preventScroll: true }); await tap('.b.go'); } else await sleep(1150); };
+    if (t.type === 'spot') {
+      if (await timed(head + `<p class="v11-q">Study the room.</p>` + roomBox(t.a), t.ms * stretch) === 'void') return null;
+      screen(head + '<p class="v11-q">…</p>' + roomBox(t.a, { veil: true })); if (await sleep(600) === 'void') return null;
+      screen(head + '<p class="v11-q">One thing changed. Tap it.</p>' + roomBox(t.b, { tap: true }) + (quiet ? '' : '<p class="v11-dim">If something vanished, tap the empty place.</p>'));
+      const x = await answerWith('.v11-grid button'); if (x === 'void') return null;
+      const r = done(C.TYPES.spot.score(t, x), x);
+      if (!quiet) { const w = r.ok ? '#8fe0b4' : '#ffe39a'; main.innerHTML = head + `<p class="v11-q">${r.ok ? 'You saw it.' : x === 'time' ? 'The lantern dimmed.' : 'It was here.'}</p>` + roomBox(t.b, { mark: t.answer, markColor: w }); await verdict(r.ok, t.text); } else { screen(head + '<p class="v11-q">Noted.</p>'); await sleep(350); }
+      return r;
+    }
+    if (t.type === 'recall') {
+      if (await timed(head + '<p class="v11-q">Hold this room in mind.</p>' + roomBox(t.a), t.ms * stretch) === 'void') return null;
+      screen(head + '<p class="v11-q">…</p>' + roomBox(t.a, { veil: true })); if (await sleep(600) === 'void') return null;
+    }
+    const three = t.type === 'sort';
+    screen(head + (three ? roomBox(t.a) : '') + `<p class="v11-q">${esc(t.q)}</p>` + (three ? '<div class="v11-row">' : '') + t.options.map(a => `<button type="button" class="b">${esc(a)}</button>`).join('') + (three ? '</div>' : ''));
+    const x = await answerWith('.b'); if (x === 'void') return null;
+    const r = done(C.TYPES[t.type].score(t, x), x), B = [...main.querySelectorAll('.b')];
+    B.forEach(b => b.disabled = true);
+    if (o.sure) { const s = document.createElement('div'); s.innerHTML = '<p class="v11-q">How sure are you?</p><button type="button" class="b s">Sure</button><button type="button" class="b s">Not sure</button>'; main.append(s); if (typeof x === 'number') B[x].style.borderColor = '#ffe39a'; s.scrollIntoView({ block: 'nearest' }); r.sure = await tap('.b.s') === 0; }
+    if (!quiet) {
+      B.forEach((b, i) => b.classList.add(i === t.answer ? 'ok' : i === x ? 'no' : 'dim'));
+      const why = t.why || (three ? ['You can check it by looking.', 'It might be true. The room cannot show it.', 'The room shows something different.'][t.answer] : t.kind === 'trap' ? 'That object was never in the room.' : `The answer was: ${t.options[t.answer]}.`);
+      if (t.type === 'recall' && !r.ok) { const d = document.createElement('div'); d.innerHTML = roomBox(t.a); main.append(d); }
+      await verdict(r.ok, why, !!t.why);
+    }
+    return r;
+  }
+  const paused = () => page('<h2>Paused</h2><p>You looked away, so that one does not count. Here is a fresh room.</p>', 'Ready');
+  /* Runs a list of trials, dealing a new one whenever the page was hidden. */
+  async function block(n, deal, o, on) {
+    const by = {}; let rushed = 0, answers = 0; const sure = { sure: { r: 0, n: 0 }, unsure: { r: 0, n: 0 } };
+    for (let i = 0; i < n; i++) {
+      let t = deal(i), r = await trial(t, { ...o, head: (o.head || '') + ` · ${i + 1} of ${n}`, sure: o.sure && t.type === 'recall' }), again = 0;
+      while (r === null) { await paused(); t = deal(i, ++again); r = await trial(t, { ...o, head: (o.head || '') + ` · ${i + 1} of ${n}`, sure: o.sure && t.type === 'recall' }); }
+      const k = by[t.skill] = by[t.skill] || { r: 0, n: 0 }; k.n++; if (r.ok) k.r++; answers++; if (typeof r.x === 'number' && r.ms < (t.type === 'spot' ? 450 : 900)) rushed++;
+      if (r.sure !== undefined) { const c = sure[r.sure ? 'sure' : 'unsure']; c.n++; if (r.ok) c.r++; }
+      if (on && on(r, t, i) === false) break;
+    }
+    return { by, rushed, answers, sure };
+  }
+  const see = t => { if (t.id) { const s = D().seen; s[t.id] = (s[t.id] || 0) + 1; } };
+  const LIMIT = { spot: 20, other: 45 };
+  async function fixedTest(title) {
+    const make = seed => C.buildTest(L, seed, { colorSafe: V().settings.colorSafe, seen: D().seen }); const T = make(C.newSeed());
+    return block(T.trials.length, (i, again) => { let t = T.trials[i]; if (again) { const alt = make(C.newSeed()).trials.filter(x => x.skill === t.skill && x.type === t.type); t = alt[0] || t; } see(t); return t; }, { test: true, head: title, limit: 30, sure: true });
+  }
+  async function train(skill, n, head) {
+    const d = D(), st = C.staircase(d.levels[skill] || 3, 1, 10); let peak = st.level;
+    const out = await block(n, i => { const t = C.makeTrial(L, skill, st.level, C.newSeed(), { i, colorSafe: V().settings.colorSafe, seen: d.seen }); see(t); return t; }, { head: head, limit: LIMIT.other }, r => { st.answer(r.ok); peak = Math.max(peak, st.level); });
+    d.levels[skill] = st.level; d.best[skill] = Math.max(d.best[skill] || 0, peak); return { ...out, level: st.level, peak };
+  }
+
+  /* ---------- the full lesson: ten stages, saved after each one ---------- */
+  const NAMES = Object.fromEntries(L.skills.map(s => [s.id, s.name]));
+  const STAGES = [
+    ['open', async a => {
+      await page(`<div class="v11-tag">THE HIDDEN ACADEMY · THE NIGHT WATCH</div><h2>Someone has been in the archive.</h2>${roomBox(C.makeRoom(C.rng(C.newSeed()), 12))}<p>Every night one object in the archive changes. The last three watchmen swore that nothing did.</p><p>You get one look. Then the lantern blinks.</p>`, 'Raise the lantern');
+      const t = C.TYPES.spot.make(C.rng(C.newSeed()), { level: 5, kind: V().settings.colorSafe ? 'replace' : 'recolor' }); let r = await trial(t, { head: 'One look' }); while (r === null) { await paused(); r = await trial(C.TYPES.spot.make(C.rng(C.newSeed()), { level: 5, kind: V().settings.colorSafe ? 'replace' : 'recolor' }), { head: 'One look' }); }
+      await page(`<h2>${r.ok ? 'Sharp eyes. Now the hard part.' : 'You looked straight at it.'}</h2><p>${r.ok ? 'Seeing is the first gift of the Observer. Knowing what you did <b>not</b> see is the second.' : 'So did the watchmen. They were not lying. They were sure, and they were wrong.'}</p><p class="v11-dim">The Academy is a story. The skills, the scores and the history are real.</p>`);
+    }],
+    ['history', async a => {
+      screen(`<div class="v11-tag">AN OLD CASE</div><h2>Two witnesses, one lie</h2><p>In a story more than two thousand years old, two respected judges accuse an innocent woman, Susanna. Both say they saw her crime in a garden. The crowd believes them.</p><p>Young Daniel stops the trial. He separates the two men and asks each the <b>same single question</b>.</p><p class="v11-q">Which question would you ask?</p><button type="button" class="b">Are you telling the truth?</button><button type="button" class="b">Under which tree did it happen?</button><button type="button" class="b">Why do you accuse her?</button>`);
+      const x = await tap('.b');
+      await page(`<h2>${x === 1 ? 'Daniel asked the same.' : 'Daniel chose a different one.'}</h2><p>He asked: <b>under which tree?</b> One man said a mastic tree. The other said an oak. Two accounts of one real event should agree on something so simple.</p><p>${x === 0 ? 'A liar can answer yes to your question. ' : x === 2 ? 'Motives are easy to invent. ' : ''}He did not judge their faces or his own feelings. He asked for something that could be <b>checked</b>.</p><p class="v11-dim">Susanna is Daniel 13 in Catholic and Orthodox Bibles, and in the Apocrypha for Protestants. "Test everything; hold on to what is good" is 1 Thessalonians 5:21.</p>`);
+    }],
+    ['skills', async a => {
+      await page(`<div class="v11-tag">WHAT YOU WILL TRAIN</div><h2>Look. Hold. Weigh.</h2><div class="v11-card w"><b>Look</b><span>Notice what changed.</span></div><p></p><div class="v11-card w"><b>Hold</b><span>Remember what was there, and what was not.</span></div><p></p><div class="v11-card w"><b>Weigh</b><span>Tell what you saw from what you assumed.</span></div><p>Practice makes you better at puzzles like these. The strongest evidence for real-life benefit is for <b>Weigh</b>, so it gets the most time.</p>`);
+    }],
+    ['demo', async a => {
+      const r = C.rng(C.newSeed()), room = C.makeRoom(r, 11), b = C.changeRoom(room, r, V().settings.colorSafe ? 'replace' : 'recolor'); let hit = false, n = 0;
+      await page('<div class="v11-tag">SEE IT FOR YOURSELF</div><h2>The blink</h2><p>A room will blink on and off. One thing changes each time, over and over. Tap it when you find it.</p><p class="v11-dim">Slow blink, about once a second. With Reduce Motion on, you switch the picture yourself.</p>', 'Start');
+      const t0 = Date.now(), manual = calm(); let side = 0;
+      while (!hit && n < 60) {
+        side ^= 1; n++; const cells = side ? room : b.cells;
+        screen(`<p class="v11-q">What keeps changing?</p>` + roomBox(cells, { tap: true }) + (manual ? '<button type="button" class="b go">Switch picture</button>' : '') + (n > 14 ? '<button type="button" class="b hint">Show me</button>' : ''));
+        const v = await wait(end => { main.querySelectorAll('.v11-grid button').forEach((x, i) => x.onclick = () => end(b.spots.includes(i) ? 'hit' : 'miss')); const g = main.querySelector('.go'), h = main.querySelector('.hint'); if (g) g.onclick = () => end('next'); if (h) h.onclick = () => end('show'); }, manual ? 0 : 750);
+        if (v === 'hit' || v === 'show') { hit = v; break; }
+        main.querySelector('.v11-room').innerHTML = C.roomSvg(cells, { veil: true }); await sleep(manual ? 150 : 260);
+      }
+      await page(`<h2>${hit === 'hit' ? 'Found in ' + (x => x + (x === 1 ? ' second.' : ' seconds.'))(Math.max(1, Math.round((Date.now() - t0) / 1000))) : 'Here it is.'}</h2>${roomBox(b.cells, { mark: b.spots })}<p>${esc(b.text)} Now that you know, it looks obvious.</p><p>A change normally makes a flash of motion that grabs your eye. The blink hides the motion, so you only find what you <b>look at on purpose</b>. This is called change blindness.</p>`);
+    }],
+    ['baseline', async a => {
+      screen('<div class="v11-tag">FIRST TEST</div><h2>Where do you start?</h2><p>Fourteen quick questions. No hints and no answers yet. Low scores are fine: this is only your starting line.</p><p class="v11-q">First, predict: how many of 14 will you get right?</p><div class="v11-row">' + ['0–4', '5–7', '8–9', '10–11', '12–13', '14'].map(x => `<button type="button" class="b">${x}</button>`).join('') + '</div>');
+      a.guess = await tap('.b'); const T = await fixedTest('First test'); a.baseline = T.by; a.rushed += T.rushed; a.answers += T.answers;
+    }],
+    ['train', async a => {
+      const bt = a.baseline, order = ['look', 'hold', 'weigh']; a.levels = {};
+      const tips = {
+        look: ['Sweep, don’t stare', 'Move shelf by shelf, left to right. Name each object under your breath. When the light returns, sweep again in the same order.'],
+        hold: ['Tie them together', 'Make one silly picture for each shelf: the bell is drinking from the goblet. Strange pictures are easier to hold than a list.'],
+        weigh: ['Ask: could someone check it?', '<b>Seen</b>: the room shows it. <b>Assumed</b>: it may be true, but the room cannot show it. <b>Wrong</b>: the room shows something else.']
+      };
+      for (const k of order) {
+        if (a.done && a.done[k]) continue;
+        const s = L.skills.find(z => z.id === k), b = bt[k];
+        await page(`<div class="v11-tag">TRAINING · ${s.name.toUpperCase()}</div><h2>${tips[k][0]}</h2><p>${tips[k][1]}</p><p class="v11-dim">Two right in a row takes you deeper. A miss brings you up one step. You should miss some. That is where the learning is.</p>`, 'Begin');
+        const R = await train(k, L.trainCount[k], s.name); a.levels[k] = R.level; (a.done = a.done || {})[k] = 1; a.rushed += R.rushed; a.answers += R.answers; keep(a);
+        await page(`<h2>${s.name}: depth ${R.level}</h2>${depth(R.level)}<p>You reached depth ${R.peak} of 10 in this session.</p>${R.peak >= D().best[k] && R.peak > 3 ? '<p>That is your deepest yet.</p>' : ''}`);
+      }
+    }],
+    ['watch', async a => {
+      let lamps = 3, cleared = 0; const show = () => `<span class="v11-lamps" role="img" aria-label="${lamps} lanterns left">${'🏮'.repeat(lamps)}<span class="off">${'🏮'.repeat(3 - lamps)}</span></span>`;
+      await page(`<div class="v11-tag">THE NIGHT WATCH</div><h2>Three lanterns</h2><p>All three skills, mixed, and deeper every two rooms. Each miss puts out a lantern. See how far you get.</p><p>Your record: <b>${D().best.watch || 0}</b> rooms.</p>`, 'Take the watch');
+      const base = Math.max(2, Math.round((D().levels.look + D().levels.hold + D().levels.weigh) / 3) - 1), order = C.rng(C.newSeed()).shuffle(['look', 'hold', 'weigh']);
+      const R = await block(10, i => { const k = order[i % 3], t = C.makeTrial(L, k, Math.min(10, base + Math.floor(i / 2)), C.newSeed(), { i: i % 4, colorSafe: V().settings.colorSafe, seen: D().seen }); see(t); return t; }, { get head() { return 'Night watch ' + show(); }, limit: LIMIT.spot }, r => { if (r.ok) cleared++; else lamps--; return lamps > 0; });
+      a.watch = cleared; a.rushed += R.rushed; a.answers += R.answers; const old = D().best.watch || 0; D().best.watch = Math.max(old, cleared);
+      await page(`<h2>${lamps ? 'Dawn. You kept the watch.' : 'The last lantern is out.'}</h2><p>Rooms cleared: <b>${cleared}</b> of 10.</p>${cleared > old ? '<p>A new record.</p>' : `<p>Your record is ${old}.</p>`}`);
+    }],
+    ['recall', async a => {
+      await page('<div class="v11-tag">FROM MEMORY</div><h2>What did you learn?</h2><p>Three questions. Pulling an idea out of memory helps it stay longer than reading it again.</p>');
+      const R = await block(3, i => { const t = C.TYPES.choice.make(C.rng(C.newSeed()), { bank: L.banks.knowledge, seen: D().seen }); t.skill = 'knowledge'; see(t); return t; }, { head: 'From memory' }); a.knowledge = R.by.knowledge;
+    }],
+    ['exam', async a => {
+      await page('<div class="v11-tag">THE EXAM</div><h2>Same test. New rooms.</h2><p>Fourteen questions, exactly as hard as your first test, with no hints. The difference between the two is your result.</p>', 'Begin the exam');
+      const T = await fixedTest('Exam'); a.exam = T.by; a.sure = T.sure; a.rushed += T.rushed; a.answers += T.answers;
+    }],
+    ['case', async a => {
+      let t, v; for (;;) { t = C.TYPES.witness.make(C.rng(C.newSeed()), {}); await page('<div class="v11-tag">THE LAST CASE</div><h2>Three keepers, three accounts</h2><p>You will see the archive once. Then three keepers tell you what was there. One account does not match the room.</p>', 'Open the door'); if (await timed('<p class="v11-q">Remember this room.</p>' + roomBox(t.a), t.ms * (V().settings.timed ? 1 : 2)) !== 'void') break; }
+      screen('<p class="v11-q">Whose account does not match?</p>' + t.who.map((w, i) => `<button type="button" class="b">${w}: “${esc(t.lines[i])}”</button>`).join('')); const x = await tap('.b'), ok = x === t.answer, w = t.who[t.answer];
+      const r = C.rng(C.newSeed()), opt = r.shuffle([[`${w}’s account does not match what was in the room`, 1], [`${w} is lying`, 0], [`${w} moved something`, 0]]);
+      screen(`<div class="v11-note ${ok ? 'v11-good' : 'v11-bad'}"><b>${ok ? 'Right.' : 'It was ' + w + '.'}</b> “${esc(t.lines[t.answer])}”</div>${roomBox(t.a)}<p class="v11-q">What has been proven?</p>` + opt.map(o => `<button type="button" class="b">${esc(o[0])}</button>`).join('')); const y = await tap('.b'), ok2 = !!opt[y][1]; a.case = { r: ok + ok2, n: 2 };
+      await page(`<h2>${ok2 ? 'Case closed, fairly.' : 'Careful, Observer.'}</h2><p>The account and the room do not match. That is all you know. ${w} may be lying, mistaken or remembering another night. The next step is a question, not a verdict.</p>`);
+    }]
+  ];
+  const keep = a => { D().active = C.clone(a); host.save(); };
+  const fresh = () => ({ stage: 0, ms: 0, rushed: 0, answers: 0, started: today() });
+  async function full(resume) {
+    open(); const a = resume && D().active ? D().active : fresh(); hiddenMs = 0; let mark = Date.now();
+    try {
+      for (let i = a.stage; i < STAGES.length; i++) {
+        bar.style.width = 100 * i / STAGES.length + '%'; await STAGES[i][1](a); a.stage = i + 1; a.ms += Date.now() - mark - hiddenMs; mark = Date.now(); hiddenMs = 0; keep(a);
+      }
+      bar.style.width = '100%'; await finish(a, 'full'); await missionPick(); close();
+    } catch (e) { if (e !== QUIT) { close(); throw e; } }
+  }
+  const mins = ms => { const m = Math.floor(ms / 60000), s = Math.round(ms % 60000 / 1000); return m ? `${m} min ${s} s` : `${s} s`; };
+  const bars = (b, e) => `<svg viewBox="0 0 340 ${L.skills.length * 58 + 8}" role="img" aria-label="${L.skills.map(s => `${s.name}: first ${C.pct(b[s.id])} percent, exam ${C.pct(e[s.id])} percent`).join('. ')}">${L.skills.map((s, i) => { const y = i * 58 + 4, p = C.pct(b[s.id]) || 0, q = C.pct(e[s.id]) || 0; return `<text x="0" y="${y + 27}" style="font-size:16px;fill:#f0d69c">${s.name}</text><rect x="62" y="${y + 4}" width="210" height="16" rx="5" fill="#ffffff14"/><rect x="62" y="${y + 4}" width="${2.1 * p}" height="16" rx="5" fill="#8a80a0"/><text x="280" y="${y + 17}">first ${p}%</text><rect x="62" y="${y + 24}" width="210" height="16" rx="5" fill="#ffffff14"/><rect x="62" y="${y + 24}" width="${2.1 * q}" height="16" rx="5" fill="#e4c582"/><text x="280" y="${y + 37}">now ${q}%</text>`; }).join('')}</svg>`;
+  async function finish(a, kind) {
+    const d = D(), v = V(), ses = { kind, day: today(), at: new Date().toISOString(), ms: Math.round(a.ms), timed: v.settings.timed, rushed: a.rushed, answers: a.answers };
+    ['baseline', 'exam', 'practice', 'knowledge', 'case', 'sure', 'watch', 'levels'].forEach(k => { if (a[k] !== undefined) ses[k] = a[k]; });
+    ses.accepted = C.accept(ses); d.sessions.push(ses); d.active = null; let card = null;
+    if (ses.accepted) { card = L.dossiers.find(x => !v.dossiers.includes(L.id + x.id)); if (card) v.dossiers.push(L.id + card.id); }
+    const ex = C.total(ses.exam), bs = C.total(ses.baseline), passed = kind === 'full' && ses.accepted && C.atLeast(ex, C.PASS); host.save();
+    if (passed && host.onPass) host.onPass({ lesson: L.id, level: L.level, exam: ex, baseline: bs, ms: ses.ms });
+    if (!ses.accepted) return page(`<h2>Too fast to count</h2><p>Many answers came quicker than anyone can read them, so this session is not scored. Nothing was lost. Try again when you have a quiet moment.</p>`);
+    if (kind === 'full') {
+      const g = C.gainVerdict(bs, ex), GR = [[0, 4], [5, 7], [8, 9], [10, 11], [12, 13], [14, 14]][a.guess];
+      await page(`<div class="v11-tag">YOUR RESULTS</div><h2>${passed ? 'You are an Observer.' : 'The archive keeps one secret.'}</h2><p><b>First test ${bs.r} of ${bs.n}. Exam ${ex.r} of ${ex.n}.</b></p>${bars(ses.baseline, ses.exam)}<div class="v11-note"><b>${g.text}.</b> ${g.key === 'clear' ? 'A gain this size is unlikely to be luck. Part of it is knowing the format.' : g.key === 'maybe' ? 'With 14 questions, a few points can be chance. The one-day check will tell you more.' : 'One session often looks like this. Learning shows up after a night’s sleep and another try.'}</div>
+        <div class="v11-cards"><div class="v11-card"><b>${mins(ses.ms)}</b><span>real time in the lesson</span></div><div class="v11-card"><b>${a.watch}</b><span>night-watch rooms</span></div>${ses.sure && ses.sure.sure.n ? `<div class="v11-card"><b>${ses.sure.sure.r} of ${ses.sure.sure.n}</b><span>right when you felt sure</span></div>` : ''}${GR ? `<div class="v11-card"><b>${bs.r < GR[0] ? 'Too hopeful' : bs.r > GR[1] ? 'Too modest' : 'Well judged'}</b><span>your prediction, ${GR[0]}–${GR[1]}</span></div>` : ''}</div>
+        <p>${passed ? 'Level 1 is complete. Mastery is separate: it needs the same strength on later days.' : `The level opens at ${Math.ceil(C.PASS * ex.n)} of ${ex.n}. Your training depth is saved, so the next try starts where you stand.`}</p>`, 'Continue');
+    } else if (kind === 'check') {
+      await page(`<div class="v11-tag">MEMORY CHECK</div><h2>${ex.r} of ${ex.n}</h2><p>${C.atLeast(ex, C.SHOWN) ? 'It held. You kept this skill over time.' : 'Some of it slipped, which is normal. A short practice brings it back, and you can check again tomorrow.'}</p>`);
+    } else await page(`<div class="v11-tag">QUICK WATCH</div><h2>${C.total(ses.practice).r} of ${C.total(ses.practice).n}</h2><p>That counts as a practice day. Time: ${mins(ses.ms)}.</p>`);
+    if (card) await page(`<div class="v11-tag">DOSSIER UNLOCKED · TRUE HISTORY</div><h2>${card.title}</h2><p>${card.text}</p><p class="v11-dim">Source: ${card.src}. Grade ${card.grade}.</p>`);
+  }
+  async function missionPick() {
+    screen(`<div class="v11-tag">CARRY IT OUT OF THE ARCHIVE</div><h2>Choose one mission</h2><p>Practice in here improves puzzles. This part is for your life.</p>${L.missions.map(m => `<button type="button" class="b">${m.title}<br><span class="v11-dim">${m.mode === 'family' ? 'With family' : m.mode === 'duty' ? 'Duty day' : 'On your own'} · ${m.minutes} min</span></button>`).join('')}<button type="button" class="b">Not today</button>`);
+    const x = await tap('.b'); if (x >= L.missions.length) return; const m = L.missions[x]; V().missions.push({ lesson: L.id, id: m.id, day: today(), done: false, partner: !!m.partner }); host.save();
+    await page(`<div class="v11-tag">YOUR MISSION</div><h2>${m.title}</h2><p>${m.text}</p><p class="v11-dim">Next time you open the Academy, one tap records how it went. Nothing to write.</p>`, 'Done for now');
+  }
+  async function missionReport() {
+    const m = V().missions.filter(x => x.lesson === L.id && !x.done && !x.dropped).pop(); if (!m) return; const M = L.missions.find(z => z.id === m.id); if (!M) return;
+    screen(`<div class="v11-tag">MISSION REPORT</div><h2>${M.title}</h2><p>${M.text}</p><p class="v11-q">${M.ask}</p>${M.options.map(o => `<button type="button" class="b">${o}</button>`).join('')}<button type="button" class="b">Drop this mission</button>`);
+    const x = await tap('.b'); if (x === M.options.length) m.dropped = true; else if (x !== M.options.length - 1) { m.done = true; m.result = M.options[x]; m.day = today(); } host.save();
+  }
+  async function short(kind) {
+    open(); const a = fresh(); hiddenMs = 0; const t0 = Date.now();
+    try {
+      if (kind === 'check') { await page('<div class="v11-tag">MEMORY CHECK</div><h2>Did it stay with you?</h2><p>The same 14-question test with new rooms. About three minutes. No warm-up, so the score is honest.</p>', 'Begin'); const T = await fixedTest('Memory check'); a.exam = T.by; a.sure = T.sure; a.rushed = T.rushed; a.answers = T.answers; }
+      else { const st = {}, d = D(); L.skills.forEach(s => st[s.id] = C.staircase(d.levels[s.id] || 3, 1, 10)); const n = {}; const T = await block(L.duty.length, i => { const k = L.duty[i]; n[k] = (n[k] || 0) + 1; const t = C.makeTrial(L, k, st[k].level, C.newSeed(), { i: n[k] - 1, colorSafe: V().settings.colorSafe, seen: d.seen }); see(t); return t; }, { head: 'Quick watch', limit: LIMIT.other }, (r, t) => { st[t.skill].answer(r.ok); }); L.skills.forEach(s => { d.levels[s.id] = st[s.id].level; d.best[s.id] = Math.max(d.best[s.id] || 0, st[s.id].level); }); a.practice = T.by; a.rushed = T.rushed; a.answers = T.answers; }
+      a.ms = Date.now() - t0 - hiddenMs; await finish(a, kind); close();
+    } catch (e) { if (e !== QUIT) { close(); throw e; } }
+  }
+  /* Two people, one phone. No timer, no reading needed, never counted toward mastery. */
+  async function family() {
+    open(); let cells = C.makeRoom(C.rng(C.newSeed()), 6);
+    try {
+      for (let i = 0; i < 4; i++) {
+        await page(`<div class="v11-tag">FAMILY ROUND ${i + 1} OF 4</div><h2>Finder, look closely.</h2>${roomBox(cells)}<p>Say each object out loud together. When you are ready, close your eyes.</p>`, 'Eyes closed');
+        screen(`<h2>Trickster, tap one object to hide it.</h2>${roomBox(cells, { tap: true })}`); let x; do x = await tap('.v11-grid button'); while (!cells[x]); const gone = cells[x], b = cells.slice(); b[x] = null;
+        await page('<h2>Hidden!</h2><p>Pass the phone back.</p>', 'Open your eyes');
+        let tries = 0; for (;;) { screen(`<h2>${tries ? 'Try another place.' : 'What is missing?'}</h2>${roomBox(b, { tap: true })}<p>Tap the empty place.</p>`); const y = await tap('.v11-grid button'); if (y === x) break; if (++tries >= 3) break; }
+        await page(`<h2>It was the ${gone.c} ${gone.k}!</h2>${roomBox(cells, { mark: [x] })}<p>${i < 3 ? 'Now trade places.' : 'Good watching, both of you.'}</p>`, i < 3 ? 'Trade places' : 'Finish'); cells = C.makeRoom(C.rng(C.newSeed()), 6 + (i > 1 ? 1 : 0));
+      }
+      close();
+    } catch (e) { if (e !== QUIT) { close(); throw e; } }
+  }
+  /* ---------- progress screen ---------- */
+  const line = P => { const X = i => 34 + i * (296 / Math.max(1, P.length - 1)), Y = v => 118 - v, pts = P.map((p, i) => p.value === null ? null : [X(i), Y(p.value), p]).filter(Boolean); return `<svg viewBox="0 0 340 146" role="img" aria-label="Test accuracy. ${pts.length ? pts.map(p => p[2].label + ' ' + p[2].value + ' percent').join(', ') : 'No tests in this period'}">${[0, 50, 100].map(v => `<path d="M34 ${Y(v)}h296" stroke="#ffffff1f"/><text x="0" y="${Y(v) + 4}">${v}%</text>`).join('')}${pts.length > 1 ? `<path d="M${pts.map(p => p[0] + ' ' + p[1]).join('L')}" fill="none" stroke="#e4c582" stroke-width="3"/>` : ''}${pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#f8dfa4"/>`).join('')}<text x="34" y="140">${P[0].label}</text><text x="330" y="140" text-anchor="end">${P[P.length - 1].label}</text></svg>${pts.length ? '' : '<p class="v11-dim">No tests in this period yet.</p>'}`; };
+  async function progress(span = 'day') {
+    open(); bar.style.width = '0';
+    try {
+      for (;;) {
+        const m = C.metrics(host.get(), L, today()), d = D(), v = V(), f = x => x ? `${x.r} of ${x.n}` : '–', card = (t, b, s, w) => `<div class="v11-card${w ? ' w' : ''}"><span>${t}</span><b>${b}</b><span>${s}</span></div>`;
+        screen(`<div class="v11-tag">${L.title.toUpperCase()}</div><h2>Your progress</h2><div class="v11-cards">
+          ${card('Mastery', m.mastery, m.nextCheck ? (m.nextCheck.ready ? 'A memory check is ready' : 'Next check from ' + C.dayText(m.nextCheck.day)) : m.mastery === 'Mastered' ? 'Strong after 90 days' : 'Starts with 12 of 14 on an exam', 1)}
+          ${card('Accuracy', m.accuracy ? C.pct(m.accuracy) + '%' : '–', 'latest test, ' + f(m.accuracy))}${card('Improvement', m.improvement.text, m.baseline ? `first test ${C.pct(m.baseline)}%` : 'after your first exam')}
+          ${card('Retention', m.retention ? C.pct(m.retention.last) + '%' : '–', m.retention ? m.retention.days + ' days later' : 'needs a later day')}${card('Knowledge', f(m.knowledge), 'answered from memory')}
+          ${card('Consistency', m.consistency.last28 + (m.consistency.last28 === 1 ? ' day' : ' days'), 'in the last 28. Rest is fine')}${card('Real life', m.application.done, m.application.partnerChecked + ' checked by a partner')}</div>
+          <h3>Test accuracy over time</h3><div class="v11-tabs">${[['day', 'Days'], ['week', 'Weeks'], ['month', 'Months']].map(([k, t]) => `<button type="button" class="b" data-s="${k}" aria-pressed="${span === k}">${t}</button>`).join('')}</div>${line(C.series(host.get(), L, span, today()))}
+          <h3>Personal records</h3><p>${L.skills.map(s => `${s.name}: depth ${d.best[s.id] || 0}`).join(' · ')}<br>Night watch: ${d.best.watch || 0} rooms</p>
+          <h3>Dossiers</h3>${L.dossiers.map(x => v.dossiers.includes(L.id + x.id) ? `<details><summary>${x.title}</summary><p>${x.text}</p><p class="v11-dim">Source: ${x.src}. Grade ${x.grade}.</p></details>` : '<p class="v11-dim">Sealed. One opens after each scored session.</p>').join('')}
+          <h3>Settings</h3><label class="t"><input type="checkbox" data-k="timed" ${v.settings.timed ? 'checked' : ''}>Time limits</label><label class="t"><input type="checkbox" data-k="colorSafe" ${v.settings.colorSafe ? 'checked' : ''}>No questions about color</label>
+          <p class="v11-dim">${esc(L.claim)}</p><button type="button" class="b go">Close</button>`);
+        const r = await wait(end => { main.querySelectorAll('[data-s]').forEach(b => b.onclick = () => end(b.dataset.s)); main.querySelectorAll('[data-k]').forEach(b => b.onchange = () => { v.settings[b.dataset.k] = b.checked; host.save(); }); main.querySelector('.go').onclick = () => end('close'); });
+        if (r === 'close') { close(); return; } if (r !== 'void') span = r;
+      }
+    } catch (e) { if (e !== QUIT) throw e; }
+  }
+  /* ---------- the card on the home page ---------- */
+  function card(box) {
+    const m = C.metrics(host.get(), L, today()), d = D(), v = V(), rested = v.rest.includes(today()), pend = v.missions.some(x => x.lesson === L.id && !x.done && !x.dropped && x.day < today() + 1), act = d.active && d.active.stage > 0;
+    box.innerHTML = `<h2>${L.title}</h2><p>${d.sessions.length ? `Mastery: <b>${m.mastery}</b>${m.accuracy ? ` · latest test ${C.pct(m.accuracy)}%` : ''}` : 'Every night one object in the archive changes. The last three watchmen swore that nothing did.'}</p>`;
+    const add = (t, fn, plain) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (plain) b.style.cssText = 'background:#2a2440;color:#f3ecdd;border:1px solid #7a6844'; b.onclick = fn; box.append(b); return b; };
+    const report = async () => { open(); try { await missionReport(); close(); } catch (e) { if (e !== QUIT) throw e; } };
+    if (act) add('Continue the lesson', () => full(true));
+    else if (m.nextCheck && m.nextCheck.ready) add('Memory check · about 3 min', () => short('check'));
+    else add(d.sessions.length ? 'Full lesson · about 15 min' : 'Enter the archive · about 15 min', () => full(false));
+    if (pend) add('Report your mission · one tap', report);
+    if (d.sessions.length || act) { if (act || (m.nextCheck && m.nextCheck.ready)) add('Start a new full lesson', () => full(false), 1); add('Quick watch · 2 min', () => short('duty'), 1); }
+    add('Family round · no reading, no timer', family, 1); add('See my progress', () => progress(), 1);
+    const r = add(rested ? 'Resting today. Nothing is lost.' : 'Rest today', () => { if (!v.rest.includes(today())) { v.rest.push(today()); host.save(); card(box); } }, 1); r.disabled = rested;
+  }
+  return { full, short, family, progress, card, missionReport, close: leave, stages: STAGES.map(s => s[0]) };
+}
+root.HPAcademy = Academy;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script><script>
+/* LEVEL 1 · THE OBSERVER. Content only. In every bank the FIRST option is the right one; the engine shuffles them. */
+(function (root) {
+'use strict';
+const S = (id, topic, q, options, why) => ({ id, topic, q, options, why });
+const scenario = [
+ S('s01','Confirmation bias','You suspect a coworker is avoiding you. What is the best next step?',['Look for times they came to you first','List every time they walked past you','Ask a friend who also suspects it'],'Searching only for proof of your idea will always find some. Look for what would prove you wrong.'),
+ S('s02','Coincidence','You think of an old song and it plays on the radio. What would help you judge it fairly?',['How often you think of a song and it does not play','How strong the feeling was','Whether it has happened to anyone else'],'Hits stand out and misses are forgotten. You need both counts before it means anything.'),
+ S('s03','Fact or story','A friend has not answered your message for three hours. What do you know?',['There has been no reply for three hours','They are upset with you','They saw it and ignored it'],'Only the missing reply was observed. The reasons are stories until you check.'),
+ S('s04','Blaming character','A driver cuts you off. What did you actually see?',['A car changed lanes close to yours','A selfish person driving','Someone who does not care about safety'],'We explain our own mistakes by the situation and other people’s by their character.'),
+ S('s05','Anchoring','A seller says "It was $900, now only $450." What should you check first?',['What the same item sells for elsewhere','How large the discount is','How long the sale lasts'],'The first number pulls your judgment toward it, even when it means nothing.'),
+ S('s06','Availability','After seeing news of a plane crash, flying feels riskier. What changed?',['How easily an example comes to mind','The risk of flying','The number of flights'],'Vivid stories feel common. Feeling and frequency are different things.'),
+ S('s07','Small sample','A new shortcut was faster twice. What is fair to say?',['It was faster on two trips so far','It is the faster route','The old route is too slow'],'Two trips is a start. Traffic could explain it.'),
+ S('s08','Leading question','Which question gives the cleanest answer?',['What did you see?','How fast was he running away?','Did you see the broken window?'],'The other two put a detail into the listener’s memory before they answer.'),
+ S('s09','Cause and order','You wore a certain shirt and the meeting went well. What is supported?',['Both things happened the same day','The shirt helped the meeting','Wearing it again will help'],'One thing following another does not show that it caused it.'),
+ S('s10','Overconfidence','You are certain you locked the door, but you do not remember doing it. What is the certainty based on?',['Habit','A clear memory','Evidence'],'Feeling sure and having a reason to be sure are separate. A quick check settles it.'),
+ S('s11','Missing evidence','A report says "No problems were found." What should you ask?',['How carefully did they look?','Who wrote the report?','Is it good news?'],'Not finding something only counts if the search could have found it.'),
+ S('s12','Group pressure','Everyone at the table agrees within ten seconds. What is the best next move?',['Ask what would make the plan fail','Agree so the meeting can end','Assume the group must be right'],'Fast agreement can mean nobody checked. One honest question tests it.'),
+ S('s13','Fact or story','Your child is quiet at dinner. Which one is an observation?',['She has said two words since we sat down','She is mad at me','Something happened at school'],'Start from what you saw. Then ask, gently.'),
+ S('s14','Hindsight','After the game a fan says "I knew they would lose." What would show that is true?',['A prediction written down before the game','How sure he sounds now','That they lost'],'Once we know the ending, it feels as if we always knew it.'),
+ S('s15','One source','Three websites report the same story, all quoting one post. How many sources is that?',['One','Three','Four'],'Copies are not confirmation. Count where the information began.'),
+ S('s16','Log or opinion','Which line belongs in a factual log?',['14:10. Water on the deck near the door','14:10. Someone was careless with water','14:10. The leak is back again'],'The first line can be checked. The others add a cause nobody has confirmed.'),
+ S('s17','Survivors','A book studies ten rich people who left school early. What is missing?',['People who left school and did not get rich','More details about the ten','Their childhood stories'],'You are seeing only the ones who made it.'),
+ S('s18','Mind reading','Your boss reads your note and frowns. What do you know?',['He frowned while reading it','He disliked your work','You are in trouble'],'A frown can be bad light or a long day. Ask before you decide.')
+];
+const knowledge = [
+ S('k01','Change blindness','Why can a big change go unseen when the picture blinks?',['The blink hides the motion that would catch your eye','Your eyes close for too long','The change is too small to see'],'Motion normally pulls your attention. Hide the motion and you must find the change by looking.'),
+ S('k02','Memory','How does memory of an event work?',['It is rebuilt each time, so questions can alter it','It plays back like a recording','It only fades, it never changes'],'In a 1974 study, one word in a question changed what people said they had seen.'),
+ S('k03','Observation','What makes something an observation?',['Someone else could look and check it','You feel sure about it','It fits what you already believe'],'If it can be checked, it is an observation. If not, it is an interpretation.'),
+ S('k04','Daniel’s method','Why did Daniel question the two accusers apart?',['So each account could be checked against the other','To make them nervous','To save time'],'Separate accounts of a real event should agree on simple details.'),
+ S('k05','Limits','What will training in this room most surely improve?',['This kind of room puzzle','All of your memory','Your intelligence'],'Practice mainly improves what you practice. That is why the lesson ends with a real-world mission.'),
+ S('k06','Testing ideas','What is the strongest way to test an idea?',['Look for what would prove it wrong','Collect examples that fit','Ask people who agree'],'"Test everything; hold on to what is good" is an old rule, and a sound one.'),
+ S('k07','Inattention','When people focus hard on one task, what often happens?',['They miss obvious things nearby','They see everything better','Nothing changes'],'Even expert radiologists missed a gorilla placed in a lung scan.')
+];
+const dossiers = [
+ { id:'d1', title:'The Two Trees', text:'In the story of Susanna, two judges accuse an innocent woman. Young Daniel asks each one, alone: under which tree? One says a mastic tree, the other an oak. The case falls apart. Catholic and Orthodox Bibles include the story in Daniel 13. Protestant Bibles place it in the Apocrypha.', src:'USCCB Bible, Daniel 13', grade:'C' },
+ { id:'d2', title:'The Horse Who Could Count', text:'Around 1904 a horse in Berlin named Clever Hans seemed to do arithmetic by tapping his hoof. Oskar Pfungst tested him with blinders and with people who did not know the answers. Hans was reading tiny movements that his questioners did not know they were making.', src:'Pfungst, Clever Hans (Project Gutenberg)', grade:'A' },
+ { id:'d3', title:'The Word That Broke Glass', text:'In 1974 people watched films of car crashes. Those asked about cars that "smashed" gave higher speeds than those asked about cars that "hit". A week later more of them also remembered broken glass. There was none.', src:'Loftus and Palmer, 1974', grade:'A' },
+ { id:'d4', title:'The Gorilla in the Scan', text:'Twenty-four radiologists searched lung scans for small growths. A picture of a gorilla was hidden in one of them. Eighty-three percent did not report it, and most of those had looked straight at it.', src:'Drew, Vo and Wolfe, 2013', grade:'A' },
+ { id:'d5', title:'The Enemy of All He Reads', text:'Ibn al-Haytham studied light and vision about a thousand years ago. He wrote that anyone who seeks the truth should question what he reads from every side. He tested ideas about sight with experiments instead of trusting famous names.', src:'Harvard Magazine, Ibn al-Haytham', grade:'C' },
+ { id:'d6', title:'The Blink', text:'In the 1990s Ronald Rensink and colleagues made pictures blink while one large thing changed. People stared for a long time before they saw it. Once shown, they could not believe they had missed it.', src:'Rensink, O’Regan and Clark, 1997', grade:'A' },
+ { id:'d7', title:'The Detective Game', text:'Students played one training game in which they searched for a missing neighbor. Later, in a separate business case, trained students were 29 percent less likely to choose the worse answer that fit their first idea. It is one of the few training results shown to reach a different task.', src:'Sellier, Scopelliti and Morewedge, 2019', grade:'B' }
+];
+const missions = [
+ { id:'m1', mode:'solo', title:'Sixty-second sweep', minutes:2, text:'Enter a room you know well. Sweep it shelf by shelf, left to right, for one minute. Find one thing you had never noticed.', ask:'Did you find something new?', options:['Yes','No, nothing new','Not done yet'] },
+ { id:'m2', mode:'family', title:'Change one thing', minutes:5, partner:true, text:'Put six objects on a table. Look, then turn around while your child or partner moves or hides one. Play three rounds and trade places.', ask:'How many of your three did you catch?', options:['0','1','2','3','Not done yet'] },
+ { id:'m3', mode:'duty', title:'Strike the story', minutes:2, text:'Off task and safe only. Think of one thing you told yourself today about another person. Split it: what did you see, and what did you add?', ask:'Did you find an added part?', options:['Yes','It was all observed','Not done yet'] },
+ { id:'m4', mode:'solo', title:'Ask before you decide', minutes:2, text:'Once today, turn a guess about someone into a question. Ask it kindly and listen.', ask:'Was your guess right?', options:['My guess was right','My guess was wrong','Not done yet'] }
+];
+const lesson = {
+  id: 'L01', level: 1, tree: 'Mental Mastery', title: 'The Observer', evidence: 'A', supernaturalAbility: false, testLevel: 4,
+  claim: 'You can get better at these puzzles, and you can learn to separate evidence from assumption. A better score here is not proof of better memory in general.',
+  skills: [
+    { id: 'look', name: 'Look', long: 'Attention and change', measures: 'performance' },
+    { id: 'hold', name: 'Hold', long: 'Memory accuracy', measures: 'performance' },
+    { id: 'weigh', name: 'Weigh', long: 'Evidence against assumption', measures: 'performance' }
+  ],
+  test: [
+    { skill: 'look', type: 'spot', count: 4, kinds: ['remove', 'recolor', 'replace', 'move'] },
+    { skill: 'hold', type: 'recall', count: 4, kinds: ['which', 'where', 'color', 'trap'] },
+    { skill: 'weigh', type: 'sort', count: 4, kinds: ['seen', 'assumed', 'wrong', 'assumed'] },
+    { skill: 'weigh', type: 'choice', count: 2, bank: 'scenario' }
+  ],
+  training: {
+    look: [{ type: 'spot' }], hold: [{ type: 'recall' }],
+    weigh: [{ type: 'sort' }, { type: 'sort' }, { type: 'choice', bank: 'scenario' }, { type: 'sort' }]
+  },
+  trainCount: { look: 8, hold: 6, weigh: 8 },
+  duty: ['look', 'weigh', 'hold', 'weigh', 'look', 'weigh', 'hold', 'weigh', 'look'],
+  banks: { scenario, knowledge }, dossiers, missions
+};
+if (typeof module !== 'undefined' && module.exports) module.exports = lesson;
+root.HPLevel01 = lesson;
+})(typeof self !== 'undefined' ? self : globalThis);
+
+</script><script>
+/* V11 add-on for the live game. Appended after the original scripts; no original line is edited. */
+(function () {
+  'use strict';
+  const L = self.HPLevel01, C = self.HPLessonCore;
+  /* Fix 1: "Skills+" kept an old copy of the save and wrote it back, erasing newer daily, practice and lesson records. Always start from the live save. */
+  const oldRecord = HiddenPathV3.record;
+  HiddenPathV3.record = (stale, pack, ...rest) => oldRecord(HiddenPathV3.merge(s, pack, () => [], rday()), pack, ...rest);
+  /* Fix 2: practice text was blank for abilities 11 to 30. Use the level's own mission. */
+  while (drills.length < levels.length) drills.push(levels[drills.length][2]);
+
+  const app = self.HPAcademy({
+    get: () => s, save: () => save(), onClose: () => render(),
+    onPass: r => { if (s.level === 0) { s.logs.push({ level: 1, note: `V11 lesson passed: exam ${r.exam.r} of ${r.exam.n}, first test ${r.baseline.r} of ${r.baseline.n}.`, date: new Date().toISOString(), v11: true }); s.level = 1; save(); } }
+  }, L);
+  const before = render;
+  function mount() {
+    let sec = document.querySelector('#academy');
+    if (!sec) { sec = document.createElement('section'); sec.id = 'academy'; document.querySelector('#status').after(sec); const a = document.createElement('a'); a.href = '#academy'; a.textContent = 'Academy'; const nav = document.querySelector('nav'); nav.insertBefore(a, nav.children[1]); }
+    try {
+      app.card(sec);
+      if (s.level === 0) { const q = document.querySelector('#quest'); q.innerHTML = '<h2>The Observer</h2><p>Level 1 is now a full lesson with a scored exam. Pass it to open Level 2.</p>'; const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Go to the lesson'; b.onclick = () => sec.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); q.append(b); }
+    } catch (e) { sec.textContent = e.message; }   // the original Level 1 stays usable if this ever fails
+  }
+  render = function () { before(); mount(); };
+  mount(); save();
+  self.HPApp = app;
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
+})();
+
+/* ===== V11 END ===== */</script></html>
