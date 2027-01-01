@@ -1,5 +1,33 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Hidden Path — Integrated preview</title><style>body{background:#141320;color:#eee7d9;font:17px system-ui;margin:auto;max-width:560px;padding:20px}h1,h2{color:#e4c582}section{background:#242236;border:1px solid #514761;border-radius:16px;padding:18px;margin:16px 0}button,textarea,select{font:inherit;border-radius:10px;padding:12px;width:100%;box-sizing:border-box;margin:6px 0}button{background:#d9bd80;color:#211c15;border:0;font-weight:bold}button:disabled{opacity:.45}textarea,select{background:#151421;color:#eee;border:1px solid #776d80}small{color:#c2b9ce}progress{width:100%;accent-color:#d9bd80}summary{cursor:pointer;color:#e4c582;padding:10px 0}
-:root{color-scheme:dark}body{background:radial-gradient(ellipse at 50% 0,#35284a 0,transparent 440px),#100f19;padding:16px 16px 100px}header{padding:20px 0 12px}h1{font-family:Georgia,serif;letter-spacing:.12em;font-size:clamp(24px,6vw,34px);margin:10px 0}h2{font-family:Georgia,serif;font-size:24px;margin-top:0}section{background:linear-gradient(145deg,#28243a,#1b1928);box-shadow:0 8px 24px #0003;border-color:#655638}button{min-height:44px;background:linear-gradient(110deg,#e5cb92,#b99a5c)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #f5d99b;outline-offset:3px}details{border-bottom:1px solid #ffffff15;padding:5px 0}nav{display:flex;gap:5px;position:sticky;top:0;z-index:5;background:#171522f5;padding:8px 0;overflow:auto}nav a{color:#e4c582;text-decoration:none;padding:10px 8px;font-size:13px;white-space:nowrap;border:1px solid #66583d;border-radius:8px}section{scroll-margin-top:65px}.crest{width:145px;height:145px;filter:drop-shadow(0 0 12px #d9bd8050)}.orbit{transform-origin:75px 75px;animation:orbit 30s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}.map{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.node{aspect-ratio:1;border:1px solid #66583d;border-radius:50%;display:grid;place-items:center;color:#aaa4b4;background:#171522;font-size:16px}.node.done{background:#514329;color:#f8dfa4;border-color:#e4c582}.node.current{border:2px solid #e4c582;color:#f8dfa4;box-shadow:0 0 12px #e4c58255}.rank{font-size:12px;letter-spacing:.18em;color:#d9bd80}.sealstrip{display:flex;gap:8px;flex-wrap:wrap}.seal{border:1px solid #75603d;padding:7px 10px;border-radius:8px;color:#e4c582;font-size:12px}@media(prefers-reduced-motion:reduce){.orbit{animation:none}}</style><header style="text-align:center"><svg class="crest" viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#d9bd80"><circle cx="75" cy="75" r="65"/><circle cx="75" cy="75" r="53" opacity=".5"/><g class="orbit"><path d="M75 10L131 107H19Z M75 140L19 43H131Z"/><circle cx="75" cy="10" r="3" fill="#d9bd80"/></g><path d="M43 75Q75 43 107 75Q75 107 43 75Z" stroke-width="2"/><circle cx="75" cy="75" r="10" fill="#d9bd80"/></g></svg><h1>THE HIDDEN PATH</h1><small>BOOK I · THE FOUNDATION</small></header><nav aria-label="Game navigation"><a href="#status">Path</a><a href="#daily">Daily</a><a href="#quest">Quest</a><a href="#tree">Abilities</a><a href="#lore">Grimoire</a><a href="#research">Skills+</a><a href="#backup">Save</a></nav><section id="status"></section><section id="daily"></section><section id="quest"></section><section id="tree"><h2>Ability tree</h2><small>Train unlocked skills on separate days. Ranks reflect logged practice, not supernatural power.</small><div id="abilities"></div></section><section id="lore"><h2>Grimoire</h2><small>Optional historical studies. These traditions do not establish supernatural abilities.</small><div id="grimoire"></div></section><section id="research"><h2>Research skill tree</h2><p>Separate practice records; no automatic legacy mastery. Campaign levels retain V9 names.</p><div id="researchUI"></div></section><section id="backup"><h2>Journal & backup</h2><button id="export">Export checkpoint</button><label>Restore checkpoint<input type="file" id="import" accept="application/json"></label><p id="warning" role="status"></p></section><script>
+:root{color-scheme:dark}body{background:radial-gradient(ellipse at 50% 0,#35284a 0,transparent 440px),#100f19;padding:16px 16px 100px}header{padding:20px 0 12px}h1{font-family:Georgia,serif;letter-spacing:.12em;font-size:clamp(24px,6vw,34px);margin:10px 0}h2{font-family:Georgia,serif;font-size:24px;margin-top:0}section{background:linear-gradient(145deg,#28243a,#1b1928);box-shadow:0 8px 24px #0003;border-color:#655638}button{min-height:44px;background:linear-gradient(110deg,#e5cb92,#b99a5c)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #f5d99b;outline-offset:3px}details{border-bottom:1px solid #ffffff15;padding:5px 0}nav{display:flex;gap:5px;position:sticky;top:0;z-index:5;background:#171522f5;padding:8px 0;overflow:auto}nav a{color:#e4c582;text-decoration:none;padding:10px 8px;font-size:13px;white-space:nowrap;border:1px solid #66583d;border-radius:8px}section{scroll-margin-top:65px}.crest{width:145px;height:145px;filter:drop-shadow(0 0 12px #d9bd8050)}.orbit{transform-origin:75px 75px;animation:orbit 30s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}.map{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.node{aspect-ratio:1;border:1px solid #66583d;border-radius:50%;display:grid;place-items:center;color:#aaa4b4;background:#171522;font-size:16px}.node.done{background:#514329;color:#f8dfa4;border-color:#e4c582}.node.current{border:2px solid #e4c582;color:#f8dfa4;box-shadow:0 0 12px #e4c58255}.rank{font-size:12px;letter-spacing:.18em;color:#d9bd80}.sealstrip{display:flex;gap:8px;flex-wrap:wrap}.seal{border:1px solid #75603d;padding:7px 10px;border-radius:8px;color:#e4c582;font-size:12px}@media(prefers-reduced-motion:reduce){.orbit{animation:none}}</style><header style="text-align:center"><svg class="crest" viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#d9bd80"><circle cx="75" cy="75" r="65"/><circle cx="75" cy="75" r="53" opacity=".5"/><g class="orbit"><path d="M75 10L131 107H19Z M75 140L19 43H131Z"/><circle cx="75" cy="10" r="3" fill="#d9bd80"/></g><path d="M43 75Q75 43 107 75Q75 107 43 75Z" stroke-width="2"/><circle cx="75" cy="75" r="10" fill="#d9bd80"/></g></svg><h1>THE HIDDEN PATH</h1><small>BOOK I · THE FOUNDATION</small></header><nav aria-label="Game navigation"><a href="#status">Path</a><a href="#daily">Daily</a><a href="#quest">Quest</a><a href="#tree">Abilities</a><a href="#lore">Grimoire</a><a href="#research">Skills+</a><a href="#backup">Save</a></nav><section id="status"></section><section id="daily"></section><section id="quest"></section><section id="tree"><h2>Ability tree</h2><small>Train unlocked skills on separate days. Ranks reflect logged practice, not supernatural power.</small><div id="abilities"></div></section><section id="lore"><h2>Grimoire</h2><small>Optional historical studies. These traditions do not establish supernatural abilities.</small><div id="grimoire"></div></section><section id="research"><h2>Research skill tree</h2><p>Separate practice records; no automatic legacy mastery. Campaign levels retain V9 names.</p><div id="researchUI"></div></section><section id="backup"><h2>Journal & backup</h2><button id="export">Export checkpoint</button><label>Restore checkpoint<input type="file" id="import" accept="application/json"></label><p id="warning" role="status"></p></section><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Hidden Path">
+<script>/* ===== VAULT START ===== */
+/* THE HIDDEN PATH · ASCENSION VAULT 12.0.0-proposal
+   Must be the FIRST script on the page. Copies the stored save before any other code can touch it. */
+(function (root) {
+  'use strict';
+  const KEY = 'hidden-path-integrated-preview', P = { rescue: 'hidden-path-rescue-', snap: 'hidden-path-snapshot-', life: 'hidden-path-archive-' };
+  const keys = (st, p) => { const o = []; for (let i = 0; i < st.length; i++) { const k = st.key(i); if (k && k.startsWith(p)) o.push(k); } return o.sort((a, b) => Number(a.slice(p.length)) - Number(b.slice(p.length))); };
+  const put = (st, k, v) => { st.setItem(k, v); if (st.getItem(k) !== v) throw new Error('The copy could not be checked. Nothing was changed.'); };
+  /* A quick shape check. The game's own valid() runs later and is stricter. */
+  const plausible = raw => { try { const v = JSON.parse(raw); return !!v && typeof v === 'object' && Number.isInteger(v.level) && Array.isArray(v.logs) && v.logs.length === v.level; } catch (e) { return false; } };
+  const next = (st, p) => 1 + keys(st, p).reduce((m, k) => Math.max(m, Number(k.slice(p.length)) || 0), 0);
+  /* Keeps an unreadable save exactly as it was. Never overwrites, never deletes. Same text is not stored twice. */
+  function rescue(st, raw) { const same = keys(st, P.rescue).find(k => st.getItem(k) === raw); if (same) return same; const k = P.rescue + next(st, P.rescue); put(st, k, raw); return k; }
+  /* One good copy per day played, newest five kept. */
+  function snapshot(st, raw, day) { const k = P.snap + day; if (st.getItem(k) === null) put(st, k, raw); keys(st, P.snap).slice(0, -5).forEach(x => st.removeItem(x)); return k; }
+  function boot(st, day) {
+    const raw = st.getItem(KEY), r = { raw, state: 'new', key: null, error: null };
+    if (raw === null) return r;
+    try { if (plausible(raw)) { r.state = 'good'; r.key = snapshot(st, raw, day); } else { r.state = 'damaged'; r.key = rescue(st, raw); } } catch (e) { r.error = e.message; }
+    return r;
+  }
+  const api = { KEY, P, keys, put, plausible, rescue, snapshot, boot, next };
+  if (typeof module === 'object' && module.exports) { module.exports = api; return; }
+  const d = new Date(), day = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+  try { api.first = boot(root.localStorage, day); } catch (e) { api.first = { raw: null, state: 'blocked', key: null, error: e.message }; }
+  root.HPVault = api;
+})(typeof self !== 'undefined' ? self : this);
+/* ===== VAULT END ===== */</script><script>
 const levels=[['The Observer','Distinguish observations from assumptions.','Write one observation and one separate interpretation.','Corpus Hermeticum IX; 1 Thessalonians 5:21'],['Focused Will','Attention improves with deliberate practice.','Work on one chosen task without distractions for five minutes.','Practical attention training'],['The Inner Eye','An impression is not proof.','Check an ordinary assumption against a reliable fact.','Discernment'],['Stillness','Prayer can support reflection.','Pray quietly and choose one act of kindness.','Psalm 46:10'],['Mental Shield','Reappraisal can help regulate reactions.','When frustrated, identify a different reasonable interpretation.','Cognitive reappraisal'],['Inner Transmutation','Change a habit through a specific alternative action.','Replace one unhelpful routine with a useful action.','Corpus Hermeticum XIII (historical metaphor)'],['Foresight','Forecasting is a skill, not precognition.','Predict how long an ordinary task will take; compare with reality.','Calibrated forecasting'],['Empathic Insight','Listening helps understanding; it is not telepathy.','Ask someone what they mean and listen without interrupting.','Active listening'],['Manifestation','Plans connect intention to action.','Write an if-then plan and perform its first step.','Implementation intentions'],['Discernment','Wisdom involves testing beliefs and acting ethically.','Explain one lesson to yourself and apply it to a real decision.','1 Thessalonians 5:21'],["Fact and Story", "Separate facts from narratives.", "Write a fact and two possible explanations.", "Correspondence and evidence · practical exercise"], ["The Baseline", "Compare outcomes against ordinary frequency.", "Count interruptions during a routine task.", "Correspondence and evidence · practical exercise"], ["The Counterexample", "Look for evidence against your assumption.", "Find one counterexample to a harmless generalization.", "Correspondence and evidence · practical exercise"], ["The Mirror", "Correspondence can be a metaphor, not a causal law.", "Compare a work habit with a home habit.", "Emerald Tablet · historical metaphor"], ["The Measure", "Define success before acting.", "Set a measurable target for a small task.", "Correspondence and evidence · practical exercise"], ["The Ledger", "Record misses as well as successes.", "Log three ordinary task estimates and their outcomes.", "Correspondence and evidence · practical exercise"], ["The Alternative", "Multiple explanations can fit one observation.", "List three explanations for a delayed routine task.", "Correspondence and evidence · practical exercise"], ["The Source", "Check authorship and date.", "Compare two references for the date of the Emerald Tablet.", "Emerald Tablet · medieval transmission"], ["The Context", "Historical meaning depends on context.", "Summarize how medieval alchemy differs from modern chemistry.", "History of alchemy"], ["The Boundary", "Analogy is not evidence of causation.", "Identify one analogy and explain its limits.", "Correspondence and evidence · practical exercise"], ["The Estimate", "Uncertainty can be expressed explicitly.", "Estimate a task duration using a range.", "Correspondence and evidence · practical exercise"], ["The Review", "Feedback improves calibration.", "Compare a prior estimate with the actual result.", "Correspondence and evidence · practical exercise"], ["The Sample", "Small samples can mislead.", "Compare three routine task durations without generalizing.", "Correspondence and evidence · practical exercise"], ["The Question", "Good questions reduce assumptions.", "Ask a clarifying question during an ordinary conversation.", "Correspondence and evidence · practical exercise"], ["The Pattern", "Repeated observations can inform decisions.", "Identify a recurring scheduling obstacle and test one adjustment.", "Correspondence and evidence · practical exercise"], ["The Plan", "Specific plans support follow-through.", "Set a time and place for one small task.", "Correspondence and evidence · practical exercise"], ["The Fruit", "Evaluate ideas by their practical and ethical consequences.", "Reflect on whether one decision helped another person.", "Matthew 7:16 · ethical reflection"], ["The Correction", "Changing your mind is a strength.", "Correct one mistaken assumption in your journal.", "Correspondence and evidence · practical exercise"], ["The Synthesis", "Combine observation, context and feedback.", "Summarize one useful pattern and its limitations.", "Correspondence and evidence · practical exercise"], ["The Trial of Correspondence", "Apply discernment without claiming hidden causal powers.", "Explain a real decision using facts, alternatives and results.", "Correspondence and evidence · practical exercise"]];let s={level:0,logs:[],lore:[],practice:{},daily:[]};try{let v=JSON.parse(localStorage.getItem('hidden-path-integrated-preview'));if(v&&valid(v))s=normalize(v);else if(v)document.querySelector('#warning').textContent='Stored checkpoint invalid. Import a known good backup.'}catch(e){document.querySelector('#warning').textContent='Local checkpoint could not be read. Import a known good backup.'}function normalize(v){return {...v,lore:v.lore||[],practice:v.practice||{},daily:v.daily||[]}}function valid(v){try{return v&&validDaily(v)&&validPractice(v)&&(!v.lore||(Array.isArray(v.lore)&&new Set(v.lore).size===v.lore.length&&v.lore.every(i=>Number.isInteger(i)&&i>=0&&i<6)))&& Number.isInteger(v.level)&&v.level>=0&&v.level<=levels.length&&Array.isArray(v.logs)&&v.logs.length===v.level&&v.logs.every((x,i)=>x&&typeof x.note==='string'&&x.level===i+1)}catch(e){return false}}function save(){try{localStorage.setItem('hidden-path-integrated-preview',JSON.stringify(s))}catch(e){document.querySelector('#warning').textContent='Local save unavailable. Export a checkpoint.'}}function render(){renderDaily();renderLore();renderAbilities();document.querySelector('#status').innerHTML=`<h2>${s.level===levels.length?'Correspondence mastered':'Seeker · Level '+(s.level+1)}</h2><p>${s.level*100} Wisdom XP · ${s.level}/${levels.length} completed</p><progress max="${levels.length}" value="${s.level}"></progress><div class="rank">${s.level===levels.length?'CORRESPONDENCE ADEPT':s.level>=5?'INITIATE':'SEEKER'}</div><div class="map" aria-label="Campaign progression">${levels.map((a,i)=>`<div class="node ${i<s.level?'done':i===s.level?'current':''}" title="${a[0]}" aria-label="Level ${i+1}: ${a[0]}, ${i<s.level?'complete':i===s.level?'current':'locked'}">${i<s.level?'✓':i+1}</div>`).join('')}</div><div class="sealstrip">${s.lore.map(i=>`<span class="seal">✧ ${lore[i][5]}</span>`).join('')}</div>`;let q=document.querySelector('#quest');if(s.level===levels.length){q.textContent='Book II complete. Export your progress.';return}let a=levels[s.level];q.innerHTML=`<h2>${a[0]}</h2><small>Study · ${a[3]}</small><p>${a[1]}</p><label>Mission duration<select id="mode"><option>Normal · 5–15 minutes</option><option>Duty day · 2 minutes</option></select></label><h3>Real-world mission</h3><p>${a[2]}</p><p><small>On duty days, use a two-minute version when off task and safe. Rest days have no penalty.</small></p><label>Mastery trial: What did you actually do, what happened, and what did you learn?<textarea id="note" rows="4"></textarea></label><button id="complete" disabled>Complete · +100 XP</button>`;let n=document.querySelector('#note'),b=document.querySelector('#complete');n.oninput=()=>b.disabled=n.value.trim().length<15;b.onclick=()=>{if(n.value.trim().length<15)return;s.logs.push({level:s.level+1,note:n.value.trim(),date:new Date().toISOString()});s.level++;save();render()}}const lore=[
 ['Emerald Tablet','Medieval Arabic alchemical tradition; later Latin transmission. Correspondence is a historical philosophical idea, not proof of control over events.','Which description is accurate?',['A medieval text with Arabic antecedents','A verified method of controlling reality','A modern laboratory manual'],0,'Seal of Correspondence'],
 ['Seven Hermetic Principles','The Kybalion appeared in 1908 and reflects modern New Thought, distinct from the ancient Corpus Hermeticum.','Which text introduced this particular seven-principle system?',['Corpus Hermeticum','The Kybalion','The Gospel of John'],1,'Seal of Origins'],
@@ -875,3 +903,179 @@ root.HPLevel01 = lesson;
 })();
 
 /* ===== V11 END ===== */</script></html>
+<script>/* ===== ASCENSION START ===== */
+/* THE HIDDEN PATH · ASCENSION CORE 12.0.0-proposal
+   Pure rules: merging two open tabs, new lives with archives, and the seven separate measures. Runs in Node. */
+(function (root) {
+  'use strict';
+  const node = typeof module === 'object' && module.exports;
+  const V = node ? require('./ASC-VAULT.js') : root.HPVault, L = node ? require('./V11-LESSON-ENGINE.js') : root.HPLessonCore;
+  const isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), clone = o => JSON.parse(JSON.stringify(o));
+  const newLine = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+
+  /* ---------- two open tabs: add what the other tab saved into this tab's save, in place ---------- */
+  const union = (a, b, key) => { const have = new Set(a.map(key)); b.forEach(x => { const k = key(x); if (!have.has(k)) { have.add(k); a.push(x); } }); return a; };
+  const js = x => JSON.stringify(x);
+  function addMissing(mine, other) {          // unknown or plain data: keep mine, add only what is missing
+    for (const k of Object.keys(other)) {
+      if (mine[k] === undefined) mine[k] = other[k];
+      else if (Array.isArray(mine[k]) && Array.isArray(other[k])) union(mine[k], other[k], js);
+      else if (isObj(mine[k]) && isObj(other[k])) addMissing(mine[k], other[k]);
+    }
+    return mine;
+  }
+  function merge(mine, other) {
+    if (other.logs.length > mine.logs.length) mine.logs.splice(0, mine.logs.length, ...clone(other.logs));
+    mine.level = mine.logs.length;
+    union(mine.lore, other.lore || [], x => x); union(mine.daily, other.daily || [], x => x.day);
+    for (const [k, a] of Object.entries(other.practice || {})) { mine.practice[k] = union(mine.practice[k] || [], a, x => x.day).slice(0, 10); }
+    const a = mine.v11, b = other.v11;
+    if (isObj(b) && L.validV11(b)) {
+      if (!isObj(a)) mine.v11 = clone(b);
+      else {
+        for (const [id, o] of Object.entries(b.lessons)) {
+          const m = a.lessons[id]; if (!m) { a.lessons[id] = clone(o); continue; }
+          union(m.sessions, o.sessions, x => x.at || js(x)).sort((x, y) => x.day - y.day || String(x.at || '').localeCompare(String(y.at || '')));
+          for (const part of ['best', 'seen']) for (const [k, v] of Object.entries(o[part])) if (typeof v === 'number') m[part][k] = Math.max(Number(m[part][k]) || 0, v); else if (m[part][k] === undefined) m[part][k] = v;
+        }
+        const mk = x => [x.lesson, x.id, x.day].join('|');
+        b.missions.forEach(x => { const m = a.missions.find(y => mk(y) === mk(x)); if (!m) a.missions.push(x); else if (x.done && !m.done) Object.assign(m, x); });
+        union(a.rest, b.rest, js); union(a.dossiers, b.dossiers, js);
+      }
+    }
+    const rest = { ...other }; ['level', 'logs', 'lore', 'daily', 'practice', 'v11', 'line', 'rebirth'].forEach(k => delete rest[k]); addMissing(mine, rest);
+    return mine;
+  }
+  const sameLine = (a, b) => (a.line || '') === (b.line || '');
+
+  /* ---------- numbers only where numbers belong, so a tampered backup cannot put code on the page ---------- */
+  function clean(save) {
+    const v = save.v11; if (!isObj(v) || !isObj(v.lessons)) return save;
+    for (const l of Object.values(v.lessons)) if (isObj(l)) for (const part of ['best', 'levels']) if (isObj(l[part])) for (const k of Object.keys(l[part])) if (!Number.isFinite(l[part][k])) delete l[part][k];
+    return save;
+  }
+
+  /* ---------- new life ---------- */
+  const sum = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(16) + '-' + t.length; };
+  const fresh = () => ({ level: 0, logs: [], lore: [], practice: {}, daily: [] });
+  function archive(st, save, why, at) {
+    const raw = JSON.stringify(save), mark = sum(raw);
+    for (const k of V.keys(st, V.P.life)) { const o = read(st, k); if (o.ok && o.box.sum === mark) return k; }   // already stored
+    const k = V.P.life + V.next(st, V.P.life);
+    V.put(st, k, JSON.stringify({ format: 1, why, at, sum: mark, save: raw }));
+    return k;
+  }
+  function read(st, k) { try { const box = JSON.parse(st.getItem(k)); return { ok: box.format === 1 && sum(box.save) === box.sum, box }; } catch (e) { return { ok: false, box: null }; } }
+  /* Order matters: archive, check the archive, only then hand back a new save. Any failure leaves the old save in place. */
+  function begin(st, save, at) {
+    const k = archive(st, save, 'completed life', at), o = read(st, k);
+    if (!o.ok) throw new Error('The archive could not be checked. Nothing was changed.');
+    const n = fresh(); n.line = newLine(); n.rebirth = { cycle: ((save.rebirth && save.rebirth.cycle) || 1) + 1, from: k, at };
+    if (isObj(save.v11) && L.validV11(save.v11)) {
+      n.v11 = L.blank(); n.v11.settings = clone(save.v11.settings);
+      for (const [id, l] of Object.entries(save.v11.lessons)) n.v11.lessons[id] = { sessions: [], levels: {}, best: {}, seen: clone(l.seen), active: null };   // remember used questions, so the new life gets fresh ones first
+    }
+    return n;
+  }
+  function restore(st, k, current, at) {
+    const o = read(st, k); if (!o.ok) throw new Error('This archive is damaged. Your present game was not changed.');
+    archive(st, current, 'set aside before a restore', at);
+    const v = JSON.parse(o.box.save); v.line = newLine(); return v;
+  }
+  function lives(st) {
+    return V.keys(st, V.P.life).map(k => { const o = read(st, k); if (!o.ok) return { key: k, ok: false }; const v = JSON.parse(o.box.save), ls = Object.values((v.v11 && v.v11.lessons) || {}); return { key: k, ok: true, why: o.box.why, at: o.box.at, cycle: (v.rebirth && v.rebirth.cycle) || 1, level: v.level, lessons: ls.reduce((n, l) => n + l.sessions.length, 0), missions: ((v.v11 && v.v11.missions) || []).filter(m => m.done).length + (v.daily || []).filter(d => d.mode !== 'rest').length }; });
+  }
+  const bundle = (st, save) => ({ format: 'hidden-path-full', version: 1, save, archives: V.keys(st, V.P.life).map(k => st.getItem(k)) });
+  function unbundle(st, b) { let n = 0; for (const t of b.archives || []) { const box = JSON.parse(t); if (box.format !== 1 || sum(box.save) !== box.sum) continue; const had = V.keys(st, V.P.life).some(k => { const o = read(st, k); return o.ok && o.box.sum === box.sum; }); if (!had) { V.put(st, V.P.life + V.next(st, V.P.life), t); n++; } } return n; }
+
+  /* ---------- seven separate measures for a day, week, month or year. They are never combined into one score ---------- */
+  const SPAN = { day: 1, week: 7, month: 30, year: 365 }, add = (a, b) => ({ r: a.r + b.r, n: a.n + b.n }), Z = { r: 0, n: 0 };
+  const pool = (S, k) => S.map(s => k === 'knowledge' ? (s[k] || Z) : L.total(s[k])).reduce(add, Z);   // knowledge is one score, tests are scores by skill
+  function report(save, lesson, span, today) {
+    const from = today - SPAN[span] + 1, v = save.v11, l = v && v.lessons && v.lessons[lesson.id];
+    const all = l ? l.sessions.filter(s => s.accepted !== false && s.day <= today) : [], S = all.filter(s => s.day >= from);
+    const M = ((v && v.missions) || []).filter(m => m.lesson === lesson.id && m.done && m.day >= from && m.day <= today);
+    const daily = (save.daily || []).map(d => ({ day: Math.floor(Date.parse(d.day + 'T00:00:00Z') / 864e5), mode: d.mode })).filter(d => d.day >= from && d.day <= today);
+    const tests = all.filter(s => s.exam), strong = tests.find(s => L.atLeast(L.total(s.exam), L.SHOWN)), late = strong ? tests.filter(s => s.day - strong.day >= 7 && s.day >= from) : [];
+    const starts = all.filter(s => s.baseline).slice(0, 3), ends = tests.filter(s => s.day >= from && !(starts.length && s.day === starts[0].day)).slice(-5);
+    const before = pool(starts, 'baseline'), after = pool(ends, 'exam'), sure = { sure: Z, unsure: Z };
+    S.forEach(s => { if (s.sure) for (const k of ['sure', 'unsure']) if (s.sure[k]) sure[k] = add(sure[k], s.sure[k]); });
+    const skills = lesson.skills.map(k => ({ id: k.id, name: k.name, ...S.filter(s => s.exam && s.exam[k.id]).map(s => s.exam[k.id]).reduce(add, Z) })).filter(x => x.n >= 12).sort((a, b) => a.r / a.n - b.r / b.n);
+    return {
+      span, from, to: today,
+      knowledgeAcquired: pool(S, 'knowledge').n ? pool(S, 'knowledge') : null,
+      knowledgeRetained: late.length ? { ...pool(late, 'exam'), longestGapDays: late[late.length - 1].day - strong.day } : null,
+      consistency: { daysPracticed: new Set([...S.map(s => s.day), ...M.map(m => m.day), ...daily.filter(d => d.mode !== 'rest').map(d => d.day)]).size, restDays: new Set([...((v && v.rest) || []).filter(d => d >= from && d <= today), ...daily.filter(d => d.mode === 'rest').map(d => d.day)]).size },
+      skillImprovement: { before, after, verdict: L.gainVerdict(before, after), enough: before.n >= 42 && after.n >= 42 },
+      application: { done: M.length, checkedByPartner: M.filter(m => m.partner).length, dailyLogs: daily.filter(d => d.mode !== 'rest').length },
+      confidence: { ...sure, enough: sure.sure.n >= 20 },
+      needsWork: skills.length && skills[0].r / skills[0].n < L.SHOWN ? skills[0] : null,
+      potentialPercent: null, supernaturalAbility: false
+    };
+  }
+  const api = { merge, sameLine, clean, sum, fresh, archive, read, begin, restore, lives, bundle, unbundle, report, newLine, SPAN };
+  if (node) module.exports = api; else root.HPAscension = api;
+})(typeof self !== 'undefined' ? self : this);
+/* THE HIDDEN PATH · ASCENSION GLUE 12.0.0-proposal. Goes after the V11 block. Edits no earlier line. */
+(function () {
+  'use strict';
+  const V = self.HPVault, A = self.HPAscension, K = V.KEY, st = localStorage, el = (t, x, p) => { const e = document.createElement(t); if (x) e.textContent = x; if (p) p.append(e); return e; };
+  const now = () => new Date().toISOString(), busy = () => !!(document.querySelector('.v11-in') && document.querySelector('.v11-in').isConnected);
+  let notice = '', bad = null;
+  /* 1. Was the save readable by the game's own, stricter check? V11 writes on start, so use the text the vault took first. */
+  const b = V.first;
+  if (b.raw !== null) { let ok = false; try { ok = valid(JSON.parse(b.raw)); } catch (e) {} if (!ok) { try { bad = V.rescue(st, b.raw); notice = 'Your saved game could not be read. An exact copy is safe on this phone.'; } catch (e) { bad = 'memory'; notice = 'Your saved game could not be read, and this phone refused a second copy. Download it now.'; } } }
+  A.clean(s);
+  /* 2. Two open tabs: take in the other tab's work before writing. */
+  const write = save; let last = st.getItem(K);
+  const other = () => { const t = st.getItem(K); if (t === null || t === last) return null; try { const o = JSON.parse(t); return valid(o) ? normalize(o) : null; } catch (e) { return null; } };
+  save = function () {
+    const o = other();
+    if (o && !A.sameLine(s, o)) { try { A.archive(st, s, 'left open in another tab', now()); } catch (e) { warn('Another tab holds a newer game. Export this one, then reload.'); return; } location.reload(); return; }
+    if (o) A.merge(s, o);
+    write(); last = st.getItem(K);
+  };
+  const swap = n => { s = A.clean(normalize(n)); write(); last = st.getItem(K); render(); };
+  addEventListener('storage', e => { if (e.key !== K || busy()) return; const o = other(); if (!o) return; if (!A.sameLine(s, o)) { location.reload(); return; } A.merge(s, o); last = st.getItem(K); render(); });
+  /* 3. Restore: keep the present game first, read old and full backups, refuse bad files. */
+  const warn = t => { notice = t; render(); };
+  document.querySelector('#import').onchange = async e => {
+    try {
+      let v = JSON.parse(await e.target.files[0].text()), full = v && v.format === 'hidden-path-full' ? v : null; if (full) v = full.save;
+      if (!valid(v)) throw new Error('This file is not a readable checkpoint. Nothing was changed.');
+      if (v.v11 && Number(v.v11.schema) > HPLessonCore.SCHEMA) throw new Error('This file comes from a newer version. Nothing was changed.');
+      if (confirm('Load this checkpoint? Your present game is kept in Past lives.')) { A.archive(st, s, 'set aside before a restore', now()); if (full) A.unbundle(st, full); v.line = A.newLine(); notice = 'Checkpoint loaded. Your earlier game is in Past lives.'; swap(v); }
+    } catch (x) { warn(x.message); } finally { e.target.value = ''; }
+  };
+  const download = (text, name) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  /* 4. The screen: measures, past lives, safety. */
+  let span = 'month', sure = false; const of = x => x && x.n ? `${x.r} of ${x.n}` : 'Not enough yet';
+  function draw() {
+    let sec = document.querySelector('#ascension');
+    if (!sec) { sec = el('section'); sec.id = 'ascension'; document.querySelector('#backup').before(sec); const a = el('a', 'Progress'); a.href = '#ascension'; const nav = document.querySelector('nav'); nav.insertBefore(a, nav.children[2]); }
+    sec.replaceChildren(); el('h2', 'Your progress', sec);
+    const row = el('p', '', sec); for (const k of Object.keys(A.SPAN)) { const x = el('button', k[0].toUpperCase() + k.slice(1), row); x.type = 'button'; x.setAttribute('aria-pressed', k === span); x.style.cssText = 'width:auto;padding:8px 14px;min-height:44px;margin:0 6px 6px 0;' + (k === span ? 'outline:2px solid #ffe39a' : ''); x.onclick = () => { span = k; draw(); }; }
+    const L = self.HPLevel01, r = A.report(s, L, span, HPLessonCore.dayNum()), t = el('dl', '', sec), line = (a, c) => { const d = el('dt', a, t); d.style.fontWeight = '700'; el('dd', c, t).style.margin = '0 0 10px'; };
+    line('Knowledge learned', of(r.knowledgeAcquired)); line('Knowledge kept a week or more', r.knowledgeRetained ? `${of(r.knowledgeRetained)}, after up to ${r.knowledgeRetained.longestGapDays} days` : 'No later check yet');
+    line('Days practiced', `${r.consistency.daysPracticed}, plus ${r.consistency.restDays} rest days`);
+    line('Skill change', r.skillImprovement.before.n && r.skillImprovement.after.n ? `${of(r.skillImprovement.before)} at first, ${of(r.skillImprovement.after)} lately. ${r.skillImprovement.verdict.text}${r.skillImprovement.enough ? '' : '. More tests are needed for a fair answer'}` : 'Needs tests on two different days');
+    line('Used in real life', `${r.application.done} missions, ${r.application.checkedByPartner} with a partner, ${r.application.dailyLogs} daily logs`);
+    line('Confidence and accuracy', r.confidence.sure.n ? `When sure: right ${of(r.confidence.sure)}. When not sure: ${of(r.confidence.unsure)}${r.confidence.enough ? '' : '. Too few answers to judge'}` : 'No answers yet');
+    line('Practice this next', r.needsWork ? `${r.needsWork.name}: ${of(r.needsWork)}` : 'Nothing stands out');
+    el('small', 'Seven separate measures. They describe this training only, not human potential.', sec);
+    el('h2', 'Begin again', sec).style.marginTop = '28px'; el('p', `Life ${(s.rebirth && s.rebirth.cycle) || 1}. Start fresh at Level 1. This whole game is stored first and can be brought back.`, sec);
+    const g = el('button', sure ? 'Yes, store this game and begin again' : 'Begin a new life', sec); g.type = 'button'; g.style.minHeight = '44px';
+    g.onclick = () => { if (busy()) return; if (!sure) { sure = true; draw(); return; } sure = false; try { const n = A.begin(st, s, now()); notice = 'A new life has begun. The last one is stored below.'; swap(n); } catch (e) { warn(/quota/i.test(e.name + e.message) ? 'This phone has no room for the archive. Nothing was changed.' : e.message); } };
+    if (sure) { const c = el('button', 'Keep playing this life', sec); c.type = 'button'; c.style.cssText = 'min-height:44px;margin-left:8px'; c.onclick = () => { sure = false; draw(); }; }
+    const past = A.lives(st); if (past.length) { el('h3', 'Past lives', sec); past.forEach(p => { const q = el('p', p.ok ? `Life ${p.cycle} · level ${p.level} reached · ${p.lessons} lessons · ${p.missions} missions · ${p.why}, ${p.at.slice(0, 10)} ` : 'This archive is damaged. It has been kept as it is. ', sec); if (p.ok) { const x = el('button', 'Return to it', q); x.type = 'button'; x.style.minHeight = '44px'; x.onclick = () => { if (busy() || !confirm('Return to this life? Your present game is stored first.')) return; try { const v = A.restore(st, p.key, s, now()); notice = 'You are back in that life. The other one is stored.'; swap(v); } catch (e) { warn(e.message); } }; } }); }
+    const f = el('button', 'Export everything, with past lives', sec); f.type = 'button'; f.style.cssText = 'min-height:44px;display:block;margin-top:8px'; f.onclick = () => download(JSON.stringify(A.bundle(st, s)), 'hidden-path-full-backup.json');
+    if (notice) { const n = el('div'); n.setAttribute('role', 'status'); n.style.cssText = 'border:2px solid #ffe39a;border-radius:10px;padding:12px;margin:0 0 12px'; el('p', notice, n); sec.prepend(n);
+      if (bad) { const d = el('button', 'Download the unreadable copy', n); d.type = 'button'; d.style.minHeight = '44px'; d.onclick = () => download(b.raw, 'hidden-path-unreadable-save.txt');
+        const snap = V.keys(st, V.P.snap).reverse().find(k => { try { return valid(JSON.parse(st.getItem(k))); } catch (e) { return false; } });
+        if (snap) { const x = el('button', 'Go back to the last good day', n); x.type = 'button'; x.style.cssText = 'min-height:44px;margin-top:8px'; x.onclick = () => { const v = JSON.parse(st.getItem(snap)); bad = null; notice = 'The last good day is back.'; swap(v); }; } } }
+  }
+  const before = render; render = function () { before(); draw(); }; draw();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
+  self.HPAscensionScreen = { draw };
+})();
+/* ===== ASCENSION END ===== */</script>
