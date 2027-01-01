@@ -1,5 +1,5 @@
 /* Offline copy of the game. Network first, but a weak signal waits only 3 seconds before the saved copy opens. */
-const NAME = 'hidden-path-v12', WAIT = 3000;
+const NAME = 'hidden-path-v17', WAIT = 3000;
 self.addEventListener('install', e => { e.waitUntil(caches.open(NAME).then(c => c.add('./'))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('hidden-path-') && n !== NAME).map(n => caches.delete(n)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

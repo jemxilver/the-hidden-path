@@ -1,5 +1,45 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Hidden Path — Integrated preview</title><style>body{background:#141320;color:#eee7d9;font:17px system-ui;margin:auto;max-width:560px;padding:20px}h1,h2{color:#e4c582}section{background:#242236;border:1px solid #514761;border-radius:16px;padding:18px;margin:16px 0}button,textarea,select{font:inherit;border-radius:10px;padding:12px;width:100%;box-sizing:border-box;margin:6px 0}button{background:#d9bd80;color:#211c15;border:0;font-weight:bold}button:disabled{opacity:.45}textarea,select{background:#151421;color:#eee;border:1px solid #776d80}small{color:#c2b9ce}progress{width:100%;accent-color:#d9bd80}summary{cursor:pointer;color:#e4c582;padding:10px 0}
-:root{color-scheme:dark}body{background:radial-gradient(ellipse at 50% 0,#35284a 0,transparent 440px),#100f19;padding:16px 16px 100px}header{padding:20px 0 12px}h1{font-family:Georgia,serif;letter-spacing:.12em;font-size:clamp(24px,6vw,34px);margin:10px 0}h2{font-family:Georgia,serif;font-size:24px;margin-top:0}section{background:linear-gradient(145deg,#28243a,#1b1928);box-shadow:0 8px 24px #0003;border-color:#655638}button{min-height:44px;background:linear-gradient(110deg,#e5cb92,#b99a5c)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #f5d99b;outline-offset:3px}details{border-bottom:1px solid #ffffff15;padding:5px 0}nav{display:flex;gap:5px;position:sticky;top:0;z-index:5;background:#171522f5;padding:8px 0;overflow:auto}nav a{color:#e4c582;text-decoration:none;padding:10px 8px;font-size:13px;white-space:nowrap;border:1px solid #66583d;border-radius:8px}section{scroll-margin-top:65px}.crest{width:145px;height:145px;filter:drop-shadow(0 0 12px #d9bd8050)}.orbit{transform-origin:75px 75px;animation:orbit 30s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}.map{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.node{aspect-ratio:1;border:1px solid #66583d;border-radius:50%;display:grid;place-items:center;color:#aaa4b4;background:#171522;font-size:16px}.node.done{background:#514329;color:#f8dfa4;border-color:#e4c582}.node.current{border:2px solid #e4c582;color:#f8dfa4;box-shadow:0 0 12px #e4c58255}.rank{font-size:12px;letter-spacing:.18em;color:#d9bd80}.sealstrip{display:flex;gap:8px;flex-wrap:wrap}.seal{border:1px solid #75603d;padding:7px 10px;border-radius:8px;color:#e4c582;font-size:12px}@media(prefers-reduced-motion:reduce){.orbit{animation:none}}</style><header style="text-align:center"><svg class="crest" viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#d9bd80"><circle cx="75" cy="75" r="65"/><circle cx="75" cy="75" r="53" opacity=".5"/><g class="orbit"><path d="M75 10L131 107H19Z M75 140L19 43H131Z"/><circle cx="75" cy="10" r="3" fill="#d9bd80"/></g><path d="M43 75Q75 43 107 75Q75 107 43 75Z" stroke-width="2"/><circle cx="75" cy="75" r="10" fill="#d9bd80"/></g></svg><h1>THE HIDDEN PATH</h1><small>BOOK I · THE FOUNDATION</small></header><nav aria-label="Game navigation"><a href="#status">Path</a><a href="#daily">Daily</a><a href="#quest">Quest</a><a href="#tree">Abilities</a><a href="#lore">Grimoire</a><a href="#research">Skills+</a><a href="#backup">Save</a></nav><section id="status"></section><section id="daily"></section><section id="quest"></section><section id="tree"><h2>Ability tree</h2><small>Train unlocked skills on separate days. Ranks reflect logged practice, not supernatural power.</small><div id="abilities"></div></section><section id="lore"><h2>Grimoire</h2><small>Optional historical studies. These traditions do not establish supernatural abilities.</small><div id="grimoire"></div></section><section id="research"><h2>Research skill tree</h2><p>Separate practice records; no automatic legacy mastery. Campaign levels retain V9 names.</p><div id="researchUI"></div></section><section id="backup"><h2>Journal & backup</h2><button id="export">Export checkpoint</button><label>Restore checkpoint<input type="file" id="import" accept="application/json"></label><p id="warning" role="status"></p></section><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Hidden Path">
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Hidden Path · Focused Will</title><style>body{background:#141320;color:#eee7d9;font:17px system-ui;margin:auto;max-width:560px;padding:20px}h1,h2{color:#e4c582}section{background:#242236;border:1px solid #514761;border-radius:16px;padding:18px;margin:16px 0}button,textarea,select{font:inherit;border-radius:10px;padding:12px;width:100%;box-sizing:border-box;margin:6px 0}button{background:#d9bd80;color:#211c15;border:0;font-weight:bold}button:disabled{opacity:.45}textarea,select{background:#151421;color:#eee;border:1px solid #776d80}small{color:#c2b9ce}progress{width:100%;accent-color:#d9bd80}summary{cursor:pointer;color:#e4c582;padding:10px 0}
+:root{color-scheme:dark}body{background:radial-gradient(ellipse at 50% 0,#35284a 0,transparent 440px),#100f19;padding:16px 16px 100px}header{padding:20px 0 12px}h1{font-family:Georgia,serif;letter-spacing:.12em;font-size:clamp(24px,6vw,34px);margin:10px 0}h2{font-family:Georgia,serif;font-size:24px;margin-top:0}section{background:linear-gradient(145deg,#28243a,#1b1928);box-shadow:0 8px 24px #0003;border-color:#655638}button{min-height:44px;background:linear-gradient(110deg,#e5cb92,#b99a5c)}button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid #f5d99b;outline-offset:3px}details{border-bottom:1px solid #ffffff15;padding:5px 0}nav{display:flex;gap:5px;position:sticky;top:0;z-index:5;background:#171522f5;padding:8px 0;overflow:auto}nav a{color:#e4c582;text-decoration:none;padding:10px 8px;font-size:13px;white-space:nowrap;border:1px solid #66583d;border-radius:8px}section{scroll-margin-top:65px}.crest{width:145px;height:145px;filter:drop-shadow(0 0 12px #d9bd8050)}.orbit{transform-origin:75px 75px;animation:orbit 30s linear infinite}@keyframes orbit{to{transform:rotate(360deg)}}.map{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:20px 0}.node{aspect-ratio:1;border:1px solid #66583d;border-radius:50%;display:grid;place-items:center;color:#aaa4b4;background:#171522;font-size:16px}.node.done{background:#514329;color:#f8dfa4;border-color:#e4c582}.node.current{border:2px solid #e4c582;color:#f8dfa4;box-shadow:0 0 12px #e4c58255}.rank{font-size:12px;letter-spacing:.18em;color:#d9bd80}.sealstrip{display:flex;gap:8px;flex-wrap:wrap}.seal{border:1px solid #75603d;padding:7px 10px;border-radius:8px;color:#e4c582;font-size:12px}@media(prefers-reduced-motion:reduce){.orbit{animation:none}}
+#focus{position:relative;isolation:isolate;background:radial-gradient(ellipse at 105% 0%,#63486055,transparent 320px),linear-gradient(160deg,#302941,#1c192c 55%);overflow-wrap:anywhere;line-height:1.46;padding:clamp(15px,5vw,26px);scroll-margin-top:72px}
+#focus h2{margin:4px 0 12px;font-size:clamp(28px,7vw,36px);letter-spacing:-.02em}
+#focus h3{font:normal 22px/1.3 Georgia,serif;color:#f5e5c0;margin:14px 0}
+#focus p{margin:10px 0 14px}
+#focus small{font-size:14px;display:block;line-height:1.5}
+#focus .eyebrow{color:#efd39c;font:600 12px/1.45 system-ui;letter-spacing:.14em;text-transform:uppercase}
+#focus .mark{float:right;width:60px;height:60px;margin:-6px -2px 0 4px}
+#focus .panel{background:#100e1d69;border:1px solid #645873;border-radius:13px;padding:14px;margin:14px 0}
+#focus .panel>:first-child{margin-top:0}
+#focus .panel>:last-child{margin-bottom:0}
+#focus .good{color:#a8e0c6}
+#focus .muted{color:#c9bfd7}
+#focus button,.fwLink,#ascension button{touch-action:manipulation;min-height:46px;cursor:pointer;line-height:1.35}
+#focus .alt,.fwLink,#ascension button[aria-pressed=false]{background:#272339;color:#f0eaf5;border:1px solid #766886}
+#focus button.answer{text-align:left;display:flex;align-items:center;gap:12px;padding:14px 12px;font-weight:500}
+#focus button.answer::before{content:attr(data-label);display:grid;place-items:center;border:1px solid #907d9b;border-radius:50%;width:28px;height:28px;flex-shrink:0;color:#eace94;font:600 14px system-ui}
+#focus button.answer[aria-pressed=true]{background:#50405a;border-color:#efd39c;box-shadow:inset 0 0 0 1px #efd39c}
+#focus .pair{display:flex;gap:8px;margin:3px 0}
+#focus .pair>*{flex:1;font-size:16px;padding:11px 7px}
+#focus .strip{display:flex;gap:4px;margin:15px 0 16px}
+#focus .strip span{height:5px;flex:1;background:#574e66;border-radius:6px}
+#focus .strip .past{background:#ddbe7c}
+#focus .strip .here{background:#fff8dc}
+#focus summary{min-height:44px;box-sizing:border-box;font-weight:600}
+#focus input[type=text]{width:100%;box-sizing:border-box;font:inherit;border-radius:9px;padding:12px;background:#151421;color:inherit;border:1px solid #887899;margin:5px 0 12px}
+#focus input[type=checkbox]{width:22px;height:22px;vertical-align:middle;accent-color:#ddbe7c}
+#focus label{display:block;padding:5px 0;min-height:36px}
+#focus hr{border:0;border-top:1px solid #554960;margin:20px 0}
+#focus [role=alert]{color:#ffe0bc;border:1px solid #dba66e;padding:10px;border-radius:10px}
+#focus :focus-visible{outline:2px solid #f5d99b;outline-offset:3px}
+#focus [tabindex="-1"]:focus{outline:none}
+#focus input,#focus button,#ascension h2,#focus details{scroll-margin-top:78px}
+.fwLink{display:flex;align-items:center;justify-content:center;box-sizing:border-box;padding:10px;border-radius:10px;margin:8px 0;text-decoration:none;font-weight:600;color:#ebd19c;text-align:center}
+#backup input{max-width:100%;padding:10px 0}
+#ascension select{min-height:46px}
+nav a{min-height:44px;box-sizing:border-box;display:flex;align-items:center}
+@media(max-width:370px){#focus .mark{width:44px;height:44px}#focus .pair{flex-wrap:wrap}#focus .pair>*{flex-basis:100%}}
+#quest.fwHost{background:none;padding:0;border:none;box-shadow:none}
+#quest.fwHost #focus{margin:0}
+</style><header style="text-align:center"><svg class="crest" viewBox="0 0 150 150" aria-hidden="true"><g fill="none" stroke="#d9bd80"><circle cx="75" cy="75" r="65"/><circle cx="75" cy="75" r="53" opacity=".5"/><g class="orbit"><path d="M75 10L131 107H19Z M75 140L19 43H131Z"/><circle cx="75" cy="10" r="3" fill="#d9bd80"/></g><path d="M43 75Q75 43 107 75Q75 107 43 75Z" stroke-width="2"/><circle cx="75" cy="75" r="10" fill="#d9bd80"/></g></svg><h1>THE HIDDEN PATH</h1><small>BOOK I · THE FOUNDATION · V17</small></header><nav aria-label="Game navigation"><a href="#status">Path</a><a href="#daily">Daily</a><a href="#quest">Quest</a><a href="#tree">Abilities</a><a href="#lore">Grimoire</a><a href="#research">Skills+</a><a href="#backup">Save</a></nav><section id="status"></section><section id="daily"></section><section id="quest"></section><section id="tree"><h2>Ability tree</h2><small>Train unlocked skills on separate days. Ranks reflect logged practice, not supernatural power.</small><div id="abilities"></div></section><section id="lore"><h2>Grimoire</h2><small>Optional historical studies. These traditions do not establish supernatural abilities.</small><div id="grimoire"></div></section><section id="research"><h2>Research skill tree</h2><p>Separate practice records; no automatic legacy mastery. Campaign levels retain V9 names.</p><div id="researchUI"></div></section><section id="backup"><h2>Journal & backup</h2><a href="#rebirth" class="fwLink">Begin again or return to a past life</a><button id="export">Export checkpoint</button><label>Restore checkpoint<input type="file" id="import" accept="application/json"></label><p id="warning" role="status"></p></section><link rel="manifest" href="./manifest.webmanifest"><link rel="apple-touch-icon" href="./icon-180.png"><meta name="apple-mobile-web-app-title" content="Hidden Path">
 <script>/* ===== VAULT START ===== */
 /* THE HIDDEN PATH · ASCENSION VAULT 12.0.0-proposal
    Must be the FIRST script on the page. Copies the stored save before any other code can touch it. */
@@ -28,7 +68,7 @@
   root.HPVault = api;
 })(typeof self !== 'undefined' ? self : this);
 /* ===== VAULT END ===== */</script><script>
-const levels=[['The Observer','Distinguish observations from assumptions.','Write one observation and one separate interpretation.','Corpus Hermeticum IX; 1 Thessalonians 5:21'],['Focused Will','Attention improves with deliberate practice.','Work on one chosen task without distractions for five minutes.','Practical attention training'],['The Inner Eye','An impression is not proof.','Check an ordinary assumption against a reliable fact.','Discernment'],['Stillness','Prayer can support reflection.','Pray quietly and choose one act of kindness.','Psalm 46:10'],['Mental Shield','Reappraisal can help regulate reactions.','When frustrated, identify a different reasonable interpretation.','Cognitive reappraisal'],['Inner Transmutation','Change a habit through a specific alternative action.','Replace one unhelpful routine with a useful action.','Corpus Hermeticum XIII (historical metaphor)'],['Foresight','Forecasting is a skill, not precognition.','Predict how long an ordinary task will take; compare with reality.','Calibrated forecasting'],['Empathic Insight','Listening helps understanding; it is not telepathy.','Ask someone what they mean and listen without interrupting.','Active listening'],['Manifestation','Plans connect intention to action.','Write an if-then plan and perform its first step.','Implementation intentions'],['Discernment','Wisdom involves testing beliefs and acting ethically.','Explain one lesson to yourself and apply it to a real decision.','1 Thessalonians 5:21'],["Fact and Story", "Separate facts from narratives.", "Write a fact and two possible explanations.", "Correspondence and evidence · practical exercise"], ["The Baseline", "Compare outcomes against ordinary frequency.", "Count interruptions during a routine task.", "Correspondence and evidence · practical exercise"], ["The Counterexample", "Look for evidence against your assumption.", "Find one counterexample to a harmless generalization.", "Correspondence and evidence · practical exercise"], ["The Mirror", "Correspondence can be a metaphor, not a causal law.", "Compare a work habit with a home habit.", "Emerald Tablet · historical metaphor"], ["The Measure", "Define success before acting.", "Set a measurable target for a small task.", "Correspondence and evidence · practical exercise"], ["The Ledger", "Record misses as well as successes.", "Log three ordinary task estimates and their outcomes.", "Correspondence and evidence · practical exercise"], ["The Alternative", "Multiple explanations can fit one observation.", "List three explanations for a delayed routine task.", "Correspondence and evidence · practical exercise"], ["The Source", "Check authorship and date.", "Compare two references for the date of the Emerald Tablet.", "Emerald Tablet · medieval transmission"], ["The Context", "Historical meaning depends on context.", "Summarize how medieval alchemy differs from modern chemistry.", "History of alchemy"], ["The Boundary", "Analogy is not evidence of causation.", "Identify one analogy and explain its limits.", "Correspondence and evidence · practical exercise"], ["The Estimate", "Uncertainty can be expressed explicitly.", "Estimate a task duration using a range.", "Correspondence and evidence · practical exercise"], ["The Review", "Feedback improves calibration.", "Compare a prior estimate with the actual result.", "Correspondence and evidence · practical exercise"], ["The Sample", "Small samples can mislead.", "Compare three routine task durations without generalizing.", "Correspondence and evidence · practical exercise"], ["The Question", "Good questions reduce assumptions.", "Ask a clarifying question during an ordinary conversation.", "Correspondence and evidence · practical exercise"], ["The Pattern", "Repeated observations can inform decisions.", "Identify a recurring scheduling obstacle and test one adjustment.", "Correspondence and evidence · practical exercise"], ["The Plan", "Specific plans support follow-through.", "Set a time and place for one small task.", "Correspondence and evidence · practical exercise"], ["The Fruit", "Evaluate ideas by their practical and ethical consequences.", "Reflect on whether one decision helped another person.", "Matthew 7:16 · ethical reflection"], ["The Correction", "Changing your mind is a strength.", "Correct one mistaken assumption in your journal.", "Correspondence and evidence · practical exercise"], ["The Synthesis", "Combine observation, context and feedback.", "Summarize one useful pattern and its limitations.", "Correspondence and evidence · practical exercise"], ["The Trial of Correspondence", "Apply discernment without claiming hidden causal powers.", "Explain a real decision using facts, alternatives and results.", "Correspondence and evidence · practical exercise"]];let s={level:0,logs:[],lore:[],practice:{},daily:[]};try{let v=JSON.parse(localStorage.getItem('hidden-path-integrated-preview'));if(v&&valid(v))s=normalize(v);else if(v)document.querySelector('#warning').textContent='Stored checkpoint invalid. Import a known good backup.'}catch(e){document.querySelector('#warning').textContent='Local checkpoint could not be read. Import a known good backup.'}function normalize(v){return {...v,lore:v.lore||[],practice:v.practice||{},daily:v.daily||[]}}function valid(v){try{return v&&validDaily(v)&&validPractice(v)&&(!v.lore||(Array.isArray(v.lore)&&new Set(v.lore).size===v.lore.length&&v.lore.every(i=>Number.isInteger(i)&&i>=0&&i<6)))&& Number.isInteger(v.level)&&v.level>=0&&v.level<=levels.length&&Array.isArray(v.logs)&&v.logs.length===v.level&&v.logs.every((x,i)=>x&&typeof x.note==='string'&&x.level===i+1)}catch(e){return false}}function save(){try{localStorage.setItem('hidden-path-integrated-preview',JSON.stringify(s))}catch(e){document.querySelector('#warning').textContent='Local save unavailable. Export a checkpoint.'}}function render(){renderDaily();renderLore();renderAbilities();document.querySelector('#status').innerHTML=`<h2>${s.level===levels.length?'Correspondence mastered':'Seeker · Level '+(s.level+1)}</h2><p>${s.level*100} Wisdom XP · ${s.level}/${levels.length} completed</p><progress max="${levels.length}" value="${s.level}"></progress><div class="rank">${s.level===levels.length?'CORRESPONDENCE ADEPT':s.level>=5?'INITIATE':'SEEKER'}</div><div class="map" aria-label="Campaign progression">${levels.map((a,i)=>`<div class="node ${i<s.level?'done':i===s.level?'current':''}" title="${a[0]}" aria-label="Level ${i+1}: ${a[0]}, ${i<s.level?'complete':i===s.level?'current':'locked'}">${i<s.level?'✓':i+1}</div>`).join('')}</div><div class="sealstrip">${s.lore.map(i=>`<span class="seal">✧ ${lore[i][5]}</span>`).join('')}</div>`;let q=document.querySelector('#quest');if(s.level===levels.length){q.textContent='Book II complete. Export your progress.';return}let a=levels[s.level];q.innerHTML=`<h2>${a[0]}</h2><small>Study · ${a[3]}</small><p>${a[1]}</p><label>Mission duration<select id="mode"><option>Normal · 5–15 minutes</option><option>Duty day · 2 minutes</option></select></label><h3>Real-world mission</h3><p>${a[2]}</p><p><small>On duty days, use a two-minute version when off task and safe. Rest days have no penalty.</small></p><label>Mastery trial: What did you actually do, what happened, and what did you learn?<textarea id="note" rows="4"></textarea></label><button id="complete" disabled>Complete · +100 XP</button>`;let n=document.querySelector('#note'),b=document.querySelector('#complete');n.oninput=()=>b.disabled=n.value.trim().length<15;b.onclick=()=>{if(n.value.trim().length<15)return;s.logs.push({level:s.level+1,note:n.value.trim(),date:new Date().toISOString()});s.level++;save();render()}}const lore=[
+const levels=[['The Observer','Distinguish observations from assumptions.','Write one observation and one separate interpretation.','Corpus Hermeticum IX; 1 Thessalonians 5:21'],['Focused Will','Attention improves with deliberate practice.','Work on one chosen task without distractions for five minutes.','Practical attention training'],['The Inner Eye','An impression is not proof.','Check an ordinary assumption against a reliable fact.','Discernment'],['Stillness','Prayer can support reflection.','Pray quietly and choose one act of kindness.','Psalm 46:10'],['Mental Shield','Reappraisal can help regulate reactions.','When frustrated, identify a different reasonable interpretation.','Cognitive reappraisal'],['Inner Transmutation','Change a habit through a specific alternative action.','Replace one unhelpful routine with a useful action.','Corpus Hermeticum XIII (historical metaphor)'],['Foresight','Forecasting is a skill, not precognition.','Predict how long an ordinary task will take; compare with reality.','Calibrated forecasting'],['Empathic Insight','Listening helps understanding; it is not telepathy.','Ask someone what they mean and listen without interrupting.','Active listening'],['Manifestation','Plans connect intention to action.','Write an if-then plan and perform its first step.','Implementation intentions'],['Discernment','Wisdom involves testing beliefs and acting ethically.','Explain one lesson to yourself and apply it to a real decision.','1 Thessalonians 5:21'],["Fact and Story", "Separate facts from narratives.", "Write a fact and two possible explanations.", "Correspondence and evidence · practical exercise"], ["The Baseline", "Compare outcomes against ordinary frequency.", "Count interruptions during a routine task.", "Correspondence and evidence · practical exercise"], ["The Counterexample", "Look for evidence against your assumption.", "Find one counterexample to a harmless generalization.", "Correspondence and evidence · practical exercise"], ["The Mirror", "Correspondence can be a metaphor, not a causal law.", "Compare a work habit with a home habit.", "Emerald Tablet · historical metaphor"], ["The Measure", "Define success before acting.", "Set a measurable target for a small task.", "Correspondence and evidence · practical exercise"], ["The Ledger", "Record misses as well as successes.", "Log three ordinary task estimates and their outcomes.", "Correspondence and evidence · practical exercise"], ["The Alternative", "Multiple explanations can fit one observation.", "List three explanations for a delayed routine task.", "Correspondence and evidence · practical exercise"], ["The Source", "Check authorship and date.", "Compare two references for the date of the Emerald Tablet.", "Emerald Tablet · medieval transmission"], ["The Context", "Historical meaning depends on context.", "Summarize how medieval alchemy differs from modern chemistry.", "History of alchemy"], ["The Boundary", "Analogy is not evidence of causation.", "Identify one analogy and explain its limits.", "Correspondence and evidence · practical exercise"], ["The Estimate", "Uncertainty can be expressed explicitly.", "Estimate a task duration using a range.", "Correspondence and evidence · practical exercise"], ["The Review", "Feedback improves calibration.", "Compare a prior estimate with the actual result.", "Correspondence and evidence · practical exercise"], ["The Sample", "Small samples can mislead.", "Compare three routine task durations without generalizing.", "Correspondence and evidence · practical exercise"], ["The Question", "Good questions reduce assumptions.", "Ask a clarifying question during an ordinary conversation.", "Correspondence and evidence · practical exercise"], ["The Pattern", "Repeated observations can inform decisions.", "Identify a recurring scheduling obstacle and test one adjustment.", "Correspondence and evidence · practical exercise"], ["The Plan", "Specific plans support follow-through.", "Set a time and place for one small task.", "Correspondence and evidence · practical exercise"], ["The Fruit", "Evaluate ideas by their practical and ethical consequences.", "Reflect on whether one decision helped another person.", "Matthew 7:16 · ethical reflection"], ["The Correction", "Changing your mind is a strength.", "Correct one mistaken assumption in your journal.", "Correspondence and evidence · practical exercise"], ["The Synthesis", "Combine observation, context and feedback.", "Summarize one useful pattern and its limitations.", "Correspondence and evidence · practical exercise"], ["The Trial of Correspondence", "Apply discernment without claiming hidden causal powers.", "Explain a real decision using facts, alternatives and results.", "Correspondence and evidence · practical exercise"]];let s={level:0,logs:[],lore:[],practice:{},daily:[]};try{let v=JSON.parse(localStorage.getItem('hidden-path-integrated-preview'));if(v&&valid(v))s=normalize(v);else if(v)document.querySelector('#warning').textContent='Stored checkpoint invalid. Import a known good backup.'}catch(e){document.querySelector('#warning').textContent='Local checkpoint could not be read. Import a known good backup.'}function normalize(v){return {...v,lore:v.lore||[],practice:v.practice||{},daily:v.daily||[]}}function valid(v){try{return v&&validDaily(v)&&validPractice(v)&&(!v.lore||(Array.isArray(v.lore)&&new Set(v.lore).size===v.lore.length&&v.lore.every(i=>Number.isInteger(i)&&i>=0&&i<6)))&& Number.isInteger(v.level)&&v.level>=0&&v.level<=levels.length&&Array.isArray(v.logs)&&v.logs.length===v.level&&v.logs.every((x,i)=>x&&typeof x.note==='string'&&x.level===i+1)}catch(e){return false}}function save(){try{localStorage.setItem('hidden-path-integrated-preview',JSON.stringify(s))}catch(e){document.querySelector('#warning').textContent='Local save unavailable. Export a checkpoint.'}}function render(){renderDaily();renderLore();renderAbilities();document.querySelector('#status').innerHTML=`<h2>${s.level===levels.length?'Correspondence mastered':'Seeker · Level '+(s.level+1)}</h2><p>${s.level*100} Wisdom XP · ${s.level}/${levels.length} completed</p><progress max="${levels.length}" value="${s.level}"></progress><div class="rank">${s.level===levels.length?'CORRESPONDENCE ADEPT':s.level>=5?'INITIATE':'SEEKER'}</div><div class="map" aria-label="Campaign progression">${levels.map((a,i)=>`<div class="node ${i<s.level?'done':i===s.level?'current':''}" title="${a[0]}" aria-label="Level ${i+1}: ${a[0]}, ${i<s.level?'complete':i===s.level?'current':'locked'}">${i<s.level?'✓':i+1}</div>`).join('')}</div><div class="sealstrip">${s.lore.map(i=>`<span class="seal">✧ ${lore[i][5]}</span>`).join('')}</div>`;let q=document.querySelector('#quest');if(s.level===levels.length){q.textContent='Book II complete. Export your progress.';return}if(s.level===1){q.textContent='Loading Focused Will…';return}let a=levels[s.level];q.innerHTML=`<h2>${a[0]}</h2><small>Study · ${a[3]}</small><p>${a[1]}</p><label>Mission duration<select id="mode"><option>Normal · 5–15 minutes</option><option>Duty day · 2 minutes</option></select></label><h3>Real-world mission</h3><p>${a[2]}</p><p><small>On duty days, use a two-minute version when off task and safe. Rest days have no penalty.</small></p><label>Mastery trial: What did you actually do, what happened, and what did you learn?<textarea id="note" rows="4"></textarea></label><button id="complete" disabled>Complete · +100 XP</button>`;let n=document.querySelector('#note'),b=document.querySelector('#complete');n.oninput=()=>b.disabled=n.value.trim().length<15;b.onclick=()=>{if(s.level<2||n.value.trim().length<15)return;s.logs.push({level:s.level+1,note:n.value.trim(),date:new Date().toISOString()});s.level++;save();render()}}const lore=[
 ['Emerald Tablet','Medieval Arabic alchemical tradition; later Latin transmission. Correspondence is a historical philosophical idea, not proof of control over events.','Which description is accurate?',['A medieval text with Arabic antecedents','A verified method of controlling reality','A modern laboratory manual'],0,'Seal of Correspondence'],
 ['Seven Hermetic Principles','The Kybalion appeared in 1908 and reflects modern New Thought, distinct from the ancient Corpus Hermeticum.','Which text introduced this particular seven-principle system?',['Corpus Hermeticum','The Kybalion','The Gospel of John'],1,'Seal of Origins'],
 ['Egyptian magic','Heka was a religious concept associated with divine power, protective objects and ritual in ancient Egypt. Historical documentation does not demonstrate supernatural effects.','What does the historical record establish?',['That every ritual worked','That supernatural powers are guaranteed','That these beliefs and practices existed'],2,'Seal of History'],
@@ -40,7 +80,7 @@ function renderLore(){let root=document.querySelector('#grimoire');root.replaceC
 function validPractice(v){if(v.practice===undefined)return true;let p=v.practice;return p&&typeof p==='object'&&!Array.isArray(p)&&Object.entries(p).every(([k,a])=>/^(0|[1-9][0-9]*)$/.test(k)&&Number(k)<v.level&&Array.isArray(a)&&a.length<=10&&new Set(a.map(x=>x.day)).size===a.length&&a.every(x=>x&&typeof x.note==='string'&&x.note.length>=15&&/^\d{4}-\d{2}-\d{2}$/.test(x.day)))}
 const drills=['Check a new assumption against a fact.','Spend five minutes on one task.','Name an alternative explanation for an ordinary event.','Pray briefly and perform one kind action.','Reframe a frustrating situation.','Replace one unhelpful habit with a useful action.','Estimate a task duration and compare the result.','Ask a clarifying question and listen.','Take one concrete step toward a goal.','Apply a lesson to a decision and review the outcome.'];
 function dayKey(){let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function renderAbilities(){let root=document.querySelector('#abilities');root.replaceChildren();let p=document.createElement('p');p.textContent=`${s.level}/${levels.length} unlocked · ${Object.values(s.practice).reduce((n,a)=>n+a.length,0)} training sessions`;root.append(p);levels.forEach((a,i)=>{let d=document.createElement('details'),h=document.createElement('summary'),records=s.practice[i]||[],n=records.length;h.textContent=(i>=s.level?'🔒 ': '✧ ')+a[0]+' · '+(i>=s.level?'Locked':n>=10?'10 practice days':n>=6?'6+ practice days':n>=3?'3+ practice days':'Practice started');d.append(h);root.append(d);let t=document.createElement('p');t.textContent=i>=s.level?'Complete campaign level '+(i+1)+' to unlock.':drills[i];d.append(t);if(i>=s.level)return;let bar=document.createElement('progress');bar.max=10;bar.value=n;d.append(bar);let info=document.createElement('p');info.textContent=n+'/10 practice days · practice count is not demonstrated mastery';d.append(info);let note=document.createElement('textarea');note.placeholder='What did you do and what was the result?';note.rows=3;let b=document.createElement('button');b.textContent=n>=10?'Practice log complete':records.some(x=>x.day===dayKey())?'Training logged today':'Log practice';let locked=n>=10||records.some(x=>x.day===dayKey());b.disabled=true;note.disabled=locked;note.oninput=()=>b.disabled=locked||note.value.trim().length<15;b.onclick=()=>{let current=s.practice[i]||[];if(i>=s.level||current.length>=10||current.some(x=>x.day===dayKey())||note.value.trim().length<15)return;s.practice[i]=[...current,{day:dayKey(),note:note.value.trim()}];save();renderAbilities();root.children[i+1].open=true};d.append(note,b);records.forEach(r=>{let entry=document.createElement('p');entry.textContent=r.day+' · '+r.note;d.append(entry)})})}
+function renderAbilities(){let root=document.querySelector('#abilities');root.replaceChildren();let p=document.createElement('p');p.textContent=`${s.level}/${levels.length} unlocked · ${Object.values(s.practice).reduce((n,a)=>n+a.length,0)} training sessions`;root.append(p);levels.forEach((a,i)=>{let d=document.createElement('details'),h=document.createElement('summary'),records=s.practice[i]||[],n=records.length;h.textContent=(i>=s.level?'🔒 ': '✧ ')+a[0]+' · '+(i>=s.level?'Locked':n+(n===1?' practice day':' practice days'));d.append(h);root.append(d);let t=document.createElement('p');t.textContent=i>=s.level?'Complete campaign level '+(i+1)+' to unlock.':drills[i];d.append(t);if(i>=s.level)return;let bar=document.createElement('progress');bar.max=10;bar.value=n;d.append(bar);let info=document.createElement('p');info.textContent=n+'/10 practice days · practice count is not demonstrated mastery';d.append(info);let note=document.createElement('textarea');note.placeholder='What did you do and what was the result?';note.rows=3;let b=document.createElement('button');b.textContent=n>=10?'Practice log complete':records.some(x=>x.day===dayKey())?'Training logged today':'Log practice';let locked=n>=10||records.some(x=>x.day===dayKey());b.disabled=true;note.disabled=locked;note.oninput=()=>b.disabled=locked||note.value.trim().length<15;b.onclick=()=>{let current=s.practice[i]||[];if(i>=s.level||current.length>=10||current.some(x=>x.day===dayKey())||note.value.trim().length<15)return;s.practice[i]=[...current,{day:dayKey(),note:note.value.trim()}];save();renderAbilities();root.children[i+1].open=true};d.append(note,b);records.forEach(r=>{let entry=document.createElement('p');entry.textContent=r.day+' · '+r.note;d.append(entry)})})}
 
 
 function validDaily(v){return v.daily===undefined||(Array.isArray(v.daily)&&new Set(v.daily.map(x=>x?.day)).size===v.daily.length&&v.daily.every(x=>x&&/^\d{4}-\d{2}-\d{2}$/.test(x.day)&&['normal','duty','family','rest'].includes(x.mode)&&typeof x.note==='string'&&Number.isInteger(x.level)&&x.level>=0&&x.level<=levels.length&&(x.mode==='rest'||x.note.trim().length>=15)))}
@@ -902,7 +942,155 @@ root.HPLevel01 = lesson;
   if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('./sw.js').catch(() => {});
 })();
 
-/* ===== V11 END ===== */</script></html>
+/* ===== V11 END ===== */</script>
+<script>
+/* Focused Will · lesson and scoring. Keep item order stable for saved runs. */
+(function(root){
+'use strict';
+const C=root.HPLessonCore;
+const skills=[['barrier','Find the obstacle'],['cue','Choose a cue'],['action','Name the first move'],['fallback','Protect the plan']].map(([id,name])=>({id,name,measures:'skill'}));
+function item(row){
+  const [skill,prompt,answer,b,c,why]=row.split('|');
+  const choices=[answer,b,c];
+  if(!why||new Set(choices).size!==3||!skills.some(k=>k.id===skill)) throw Error('Invalid Focused Will question');
+  return {skill,prompt,choices,why};
+}
+const read=text=>text.trim().split('\n').map(item);
+const opening=read(`
+barrier|Three evenings in a row you sat down to study, opened a pile of notes and spent the whole break deciding where to begin. What got in the way?|The first step was undecided.|The time of day was unclear.|The notes were out of reach.|You arrived and had your notes. The decision used up your break.
+cue|You want to read at home. Your shift moves, but you always hang your keys by the door. When will you open the book?|After I hang up my keys.|At six every evening.|Near the end of my day.|The keys mark a precise event that moves with your schedule.
+action|You want to organize a month of photos. You have two free minutes now. What will count as starting the sorting itself?|Move one photo into an album.|Schedule an hour for sorting.|Decide how neat it should look.|One moved photo changes the collection. The other options leave it untouched.
+`);
+const guided=read(`
+cue|You plan to sketch at home. Dinner moves around, but every evening you wash your mug. Choose a trigger you can recognize instantly.|When I set the clean mug down|When the evening slows down|When I have enough time|A specific event tells you exactly when to act. Put the sketchbook beside the drying rack.
+action|The mug is down. You have a pencil and a minute. What is a small start on a drawing of your window?|Draw the top edge of the frame.|Pick a style to study later.|Watch a tutorial on perspective.|Make one mark on the actual drawing. You can stop there.
+fallback|The sketchbook is missing. Keep the same goal and protect your bedtime. What is the backup?|Draw the edge on scrap paper.|Stay up until I find the book.|Wait for a full drawing session.|A fallback changes the material or size while keeping the first move possible.
+`);
+// Each row of three targets one decision. Deal one variant per row per form,
+// covering all 42 independent cases before reusing any on a subsequent attempt.
+const bank=read(`
+barrier|A reminder to return a book goes off at the library. You see it, but the book is still on your desk at home. What failed?|Getting the book into your bag.|Noticing the reminder.|Choosing the right destination.|The reminder worked. A packing cue belongs before you leave.
+barrier|Your cue to call the repair shop is dinner. You remember every time, but the shop closes at five. What needs repair?|The cue falls outside opening hours.|The call has no clear purpose.|The reminder is too easy to miss.|A memorable cue still fails if the action is impossible at that hour.
+barrier|You plan to file a receipt after shopping. You remember at checkout but the receipt goes to an inbox you cannot access there. What blocks you?|Access to the receipt at the cue.|A missing shopping routine.|Uncertainty about the file name.|Move the cue to opening the receipt or make the receipt accessible.
+cue|You want to pack lunch before leaving. Your wake time varies. You use your lunch bag every morning, then zip your backpack and leave. Which cue leaves time to pack?|When I open the empty lunch bag.|When I zip my backpack to leave.|When I first feel hungry.|Opening the bag is observable, reliable and early enough.
+cue|Your goal is to review one note before a weekly call. The call moves, but a ten-minute alert always arrives. Choose the closest reliable trigger before the call.|When the meeting alert appears.|At last week’s starting time.|When the first person joins.|The alert follows schedule changes and still leaves preparation time.
+cue|You want a two-minute tidy after a meal. Someone else sometimes cooks or clears up. Which cue stays yours?|When I put down my own fork.|When I switch off the stove.|When I finish washing the pans.|The end of your own meal is independent of who cooks or cleans.
+action|Your goal is to get feedback on a draft. Which first action can you finish even if nobody responds today?|Send one paragraph with one question.|Collect one useful suggestion.|Agree on a revision with the reader.|Sending is in your hands. Replies and agreement depend on someone else.
+action|A volunteer needs a partner for Saturday. Which action can they finish alone in the next two minutes?|Send an invitation naming the time.|Confirm someone will be there.|Settle on a time everyone likes.|An invitation is under the volunteer’s control. Attendance is not.
+action|You want a quiet conversation. Which start can you carry out even if the other person is busy?|Ask if tonight would work for them.|Get ten minutes of their attention.|Reach agreement on the first issue.|An invitation leaves the answer up to the other person.
+fallback|You planned to practice a phrase aloud after dinner. A baby is asleep nearby. Which fallback keeps the language task and the quiet?|Write the phrase from memory.|Play the lesson on a speaker.|Choose tomorrow’s study topic.|Writing still exercises recall without disturbing anyone.
+fallback|Your drawing app needs an update. There are three minutes before you leave. How can you still practice drawing a face?|Sketch a face on a receipt.|Start the update and wait.|Browse ideas for future sketches.|Use a different surface to do the same work.
+fallback|The gym reading room is closed. You have a saved chapter on your phone and a free seat nearby. Keep your reading goal.|Read the opening paragraph there.|Check the opening hours for tomorrow.|Find another room before starting.|The task is reading. The room is replaceable.
+barrier|You ignore an alarm labeled “work on it” because it could mean any of four projects. What should change first?|Name the project and the first move.|Choose a louder alarm sound.|Add a second identical alarm.|A better signal cannot choose the task for you.
+barrier|Every time you open your planner to “get organized,” you stop because you cannot tell when that step is done. What is missing?|A visible finish for the first step.|A more consistent opening time.|An easier way to find the planner.|“Write today’s first appointment” has a clear end.
+barrier|You sit down at the right time with a guitar, then spend the break choosing between ten songs. Which change addresses the delay?|Mark one opening chord in advance.|Give yourself an earlier reminder.|Move the guitar closer to the seat.|The cue and equipment worked. Choose what to play ahead of time.
+action|The desk is covered in papers. Which first move has an end you could verify after one minute?|Put three loose pages in the tray.|Make the desk look more inviting.|Work toward a better filing system.|Three pages in a tray is a visible result.
+action|You want to start writing a story. Which action produces a checkable piece of the story in two minutes?|Write one line of dialogue.|Set a goal for total pages.|Look for a more useful notebook.|A single line belongs to the story itself.
+action|You have a minute to start a packing list. Which move leaves a visible part of that list?|Write the names of two essentials.|Choose an app for future trips.|Picture the contents of the bag.|Two named items are a verifiable beginning.
+cue|“I’ll check tomorrow’s schedule later.” You already plug in your phone at bedtime. Choose the most precise replacement for “later.”|As I connect the charging cable.|Sometime before I go to sleep.|Once I am ready for tomorrow.|A physical event has a definite moment. A broad window still needs a decision.
+cue|“I’ll start when I’m focused.” You always sit down and open the same folder to work. Which cue removes the need to judge your mood?|When the folder opens.|When I feel less distracted.|When I think I can finish.|Opening the folder is observable even on a difficult day.
+cue|“I’ll check the list on shopping days.” The list must be checked before choosing any items. Which event is closest and early enough?|When I pick up a basket at the entrance.|When I put the first item in the basket.|When I join the checkout line.|The later cues happen after shopping choices have started.
+fallback|A watch runs late and you need to stay on task. Your practice was due at handover. What protects duty and rest?|Use a free minute after relief, or rest.|Practice during a quiet part of watch.|Take the time from tonight’s sleep.|The backup starts only when relieved and free. Rest can take priority.
+fallback|A family game is interrupted because someone needs help. What is a reasonable backup for the shared practice?|Ask about one round later if both want to.|Finish the round before offering help.|Mark the whole game done for trying.|Meet the immediate need. A shared activity needs willing participants.
+fallback|A planned review would now cut into sleep. You have no free time left today. What preserves a definite next chance?|Read one line after tomorrow’s breakfast.|Review until the original timer ends.|Wait for a more productive week.|Use the next concrete safe opening without borrowing from sleep.
+barrier|You start on time, then switch to messages each time a banner appears. What is the most direct repair for this obstacle during personal time?|Silence nonessential banners for the task.|Choose a different start time each day.|Make the initial reminder more specific.|The interruption comes after starting. Reduce its source.
+barrier|A pen by the door was meant to remind you to sign a form. It blends in with a cup of pens. You walk past without noticing. What failed?|The cue did not stand out.|Signing takes too many steps.|The form requires someone else.|Place the form where you have to handle it.
+barrier|You plan to study after a bus ride, but some days you walk instead. On those days you forget. What is the weak link?|The trigger is absent on walking days.|The study material is too difficult.|The task takes too long after travel.|Choose an event shared by both routes, such as arriving at the door.
+action|You notice your cue at 18:10. You scheduled a ten-minute start window. Which event meets it for a writing plan?|Write the first sentence at 18:18.|Set another reminder at 18:12.|Write the first sentence at 18:22.|The writing itself began eight minutes after the cue.
+action|Your cue is clearing breakfast at 07:35. Your action is to read one paragraph. Which record shows you started within ten minutes?|Began the paragraph at 07:45.|Picked a title at 07:37, read at 07:49.|Began the paragraph at 07:46.|Exactly ten minutes counts. Selecting the title was not the planned action.
+action|You plan to sort one file when a meeting ends. It ends at 14:20. Which entry counts as starting within ten minutes?|Moved the file into its folder at 14:26.|Opened the calendar at 14:22.|Moved the file at 14:31.|Moving the file is the named action. Eleven minutes is outside this window.
+cue|You are planning to note one thing learned from each class. The finish time varies. Choose a cue tied to the end of every class.|When the teacher dismisses the class.|When a classmate asks a final question.|When the wall clock reaches noon.|Dismissal happens even if nobody asks a question or class ends late.
+cue|You want to check a route before leaving home each morning. You sometimes skip coffee, but you put shoes on every time. What fits?|When I tie my shoes at home.|When I pour my coffee.|When I get to the first corner.|The shoes are a consistent event before departure.
+cue|You want to name a new photo album as soon as it exists. Which cue triggers once for each new album?|When I tap Create album.|When I open the photo app.|When I remember an old trip.|The creation event maps to one specific album.
+fallback|A friend cannot make your joint vocabulary quiz. What lets you practice recall without needing a reply?|Cover the translation and test myself.|Read our chat to see when they are free.|Copy the visible translation twice.|Hiding the answer preserves retrieval, even alone.
+fallback|Your plan is to rehearse an opening line. You left the printed speech at home. Which backup still rehearses it?|Say the line from memory in private.|Make a reminder to print another copy.|Choose a different topic for the speech.|The missing page need not stop a first rehearsal.
+fallback|You plan to draft a message at lunch. The internet is down. You have a blank note available. What preserves the goal?|Write the opening line offline.|Wait for the connection to return.|Reorganize the list of contacts.|Drafting can happen before sending.
+action|You want to repair a plan that says “be more present.” What can you actually do at the start of a conversation?|Put the phone away and ask one question.|Make the other person feel understood.|Have a completely distraction-free day.|A small behavior is observable and under your control.
+action|The goal is “be a better teammate.” Which first step can you verify by the end of today’s handover?|Summarize one open task in plain words.|Ensure the next shift feels confident.|Become the team’s most reliable person.|You can verify the summary without guessing how others feel.
+action|A group wants a clearer agenda. Which first action can you take before the next meeting without anyone else’s approval?|Draft the first decision as a question.|Make everyone agree on priorities.|Guarantee the meeting ends early.|A draft can be completed independently.
+fallback|You planned to read after dinner. Visitors arrive and you have no quiet minute before bed. How should that opportunity be logged?|No opportunity. Pick a new cue.|Started, because I remembered.|Missed, even though there was no opening.|A blocked opportunity gives no evidence about starting when free.
+fallback|You had ten free minutes after the cue and chose to keep browsing. How should you record this plan?|Had the chance but did not start.|No opportunity because I was distracted.|Started because I noticed the cue.|A real opening occurred. Recording a miss helps reveal the obstacle.
+fallback|You had a safe opening and began your planned task 18 minutes after the cue. Which record is accurate?|Started late, outside the window.|On time because the task was done.|No opportunity because I started late.|Finishing and starting on time are separate outcomes.
+`);
+const build=(seed,attempt)=>{
+  const cycle=C.rng(seed+Math.floor(attempt/3)), shuffle=C.rng(seed^Math.imul(attempt+1,2654435761));
+  return shuffle.shuffle(Array.from({length:14},(_,i)=>i*3+cycle.shuffle([0,1,2])[attempt%3]));
+};
+C.registerType('build',{make:build});
+const lesson={id:'L02',title:'Focused Will',level:2,tree:'Mastery of Will',evidence:'A',skills,supernaturalAbility:false,
+  test:bank.filter((_,i)=>i%3===0).map(q=>({type:'build',skill:q.skill}))};
+if(C.validateLesson(lesson).length||bank.length!==42||bank.some((q,i)=>q.skill!==bank[i-i%3].skill)) throw Error('Invalid Focused Will form');
+const gaps=[1,7,30,90,365];
+const names=['In training','Shown','Held for a week','Retained','Mastered','Kept for a year'];
+const strong=x=>x.accepted!==false&&C.total(x.exam).n===14&&C.total(x.exam).r>=12;
+function status(save,today){
+  const d=save.v11?.lessons?.L02;
+  const runs=(d?.sessions||[]).filter(x=>x.exam&&x.accepted!==false&&x.day<=today).sort((a,b)=>a.day-b.day);
+  const passed=runs.filter(strong), first=passed[0], checks=[];
+  // Each distinct day can supply one check. A late return can still fill the next missing one.
+  if(first) for(const x of passed){
+    const gap=gaps[checks.length];
+    if(gap && x.day>=first.day+gap && x.day>(checks.at(-1)?.day??first.day)) checks.push(x);
+  }
+  const records=(save.v11?.missions||[]).filter(x=>x.lesson==='L02'&&x.day<=today&&['hit','late','miss','blocked'].includes(x.outcome)).sort((a,b)=>a.day-b.day||String(a.at).localeCompare(String(b.at)));
+  const tried=records.filter(x=>x.outcome!=='blocked'), hits=a=>a.filter(x=>x.outcome==='hit'&&x.done===true);
+  const recent=tried.slice(-5), successes=hits(recent), days=new Set(successes.map(x=>x.day)).size;
+  const applied=recent.length===5&&successes.length>=4;
+  // Earned application survives later misses. The rolling comparison stays current.
+  let earned=false;
+  for(let i=5;i<=tried.length;i++){
+    const part=hits(tried.slice(i-5,i));
+    if(part.length>=4&&new Set(part.map(x=>x.day)).size>=3){earned=true;break;}
+  }
+  const next=gaps[checks.length], due=first&&next?Math.max(first.day+next,(checks.at(-1)||first).day+1):null;
+  return {runs,first,checks,records,applied,earned,days,count:recent.length,hits:successes.length,total:tried.length,
+    initial:tried.length>=5?hits(tried.slice(0,5)).length:null,blocked:records.length-tried.length,
+    state:!runs.length&&!d?.active?'New':names[Math.min(checks.length,earned?5:3)],
+    next,due,ready:due!==null&&today>=due};
+}
+function start(d){
+  const attempt=d.sessions.filter(x=>x.exam).length;
+  if(!Number.isSafeInteger(d.seen.deck)) d.seen.deck=C.newSeed();
+  d.active={v:1,seed:C.newSeed(),stage:attempt?'exam':'baseline',form:build(d.seen.deck,attempt),baseline:[],guided:[],exam:[],sure:[]};
+}
+const stages=['baseline','guided','exam'];
+function validRun(a){
+  return !!a&&a.v===1&&Number.isSafeInteger(a.seed)&&stages.includes(a.stage)&&
+    Array.isArray(a.form)&&a.form.length===14&&new Set(a.form.map(i=>Math.floor(i/3))).size===14&&a.form.every(i=>Number.isInteger(i)&&i>=0&&i<bank.length)&&
+    stages.every(k=>Array.isArray(a[k])&&a[k].length<=(k==='exam'?13:3)&&a[k].every(i=>[0,1,2].includes(i)))&&
+    Array.isArray(a.sure)&&a.sure.length===a.exam.length&&a.sure.every(i=>typeof i==='boolean')&&
+    (a.stage!=='guided'||(a.baseline.length===3&&(!a.feedback||a.guided.length>0)&&(a.guided.length<3||a.feedback===true)))&&(a.stage==='exam'||a.exam.length===0)&&
+    (a.stage!=='exam'||(a.guided.length===a.baseline.length&&[0,3].includes(a.guided.length)));
+}
+const group=(a,k)=>k==='baseline'?opening:k==='guided'?guided:a.form.map(i=>bank[i]);
+function trial(a){
+  const k=a.stage, i=a[k].length;
+  return {item:group(a,k)[i],order:C.rng(a.seed+stages.indexOf(k)*50+i).shuffle([0,1,2]),i};
+}
+function score(a,k){
+  const t={},qs=group(a,k);
+  a[k].forEach((x,i)=>{const p=t[qs[i].skill]??={r:0,n:0};p.n++;if(x===0)p.r++;});
+  return t;
+}
+function finish(save,day,at){
+  const d=save.v11.lessons.L02, a=d.active;
+  if(a?.exam?.length!==14||a.sure?.length!==14||!validRun({...a,exam:a.exam.slice(0,13),sure:a.sure.slice(0,13)})||![0,1,2].includes(a.exam[13])) throw Error('Incomplete exam');
+  const sure={sure:{r:0,n:0},unsure:{r:0,n:0}};
+  a.exam.forEach((x,i)=>{const p=sure[a.sure[i]?'sure':'unsure'];p.n++;if(x===0)p.r++;});
+  const exam=score(a,'exam'), knowledge=C.total(exam);
+  const session={at,day,kind:d.sessions.some(strong)?'check':'full',accepted:true,answers:14,exam,knowledge,sure,
+    review:a.form.map((id,i)=>[id,a.exam[i]]).filter(([,choice])=>choice!==0)};
+  if(a.baseline.length){session.baseline=score(a,'baseline');session.practice=score(a,'guided');}
+  d.sessions.push(session);d.active=null;
+  if(strong(session)&&save.level===1&&save.logs.length===1){
+    save.logs.push({level:2,note:'Focused Will · '+knowledge.r+'/14 on the assessment. Real-world results tracked separately.',date:at,assessment:'L02'});
+    save.level=2;
+  }
+}
+root.HPLevel02=lesson;
+root.HPWill={lesson,opening,guided,bank,gaps,build,status,start,validRun,trial,group,score,finish,strong};
+})(typeof self!=='undefined'?self:globalThis);
+</script>
 <script>/* ===== ASCENSION START ===== */
 /* THE HIDDEN PATH · ASCENSION CORE 12.0.0-proposal
    Pure rules: merging two open tabs, new lives with archives, and the seven separate measures. Runs in Node. */
@@ -935,6 +1123,11 @@ root.HPLevel01 = lesson;
       else {
         for (const [id, o] of Object.entries(b.lessons)) {
           const m = a.lessons[id]; if (!m) { a.lessons[id] = clone(o); continue; }
+          if (id === 'L02' && (o.revision || 0) > (m.revision || 0)) {
+            m.revision = o.revision; m.active = clone(o.active || null);
+            if (o.plan) m.plan = clone(o.plan); else delete m.plan;
+            if (o.seen.deck !== undefined) m.seen.deck = o.seen.deck;
+          }
           union(m.sessions, o.sessions, x => x.at || js(x)).sort((x, y) => x.day - y.day || String(x.at || '').localeCompare(String(y.at || '')));
           for (const part of ['best', 'seen']) for (const [k, v] of Object.entries(o[part])) if (typeof v === 'number') m[part][k] = Math.max(Number(m[part][k]) || 0, v); else if (m[part][k] === undefined) m[part][k] = v;
         }
@@ -1035,7 +1228,22 @@ root.HPLevel01 = lesson;
     if (o) A.merge(s, o);
     write(); last = st.getItem(K);
   };
-  const swap = n => { s = A.clean(normalize(n)); write(); last = st.getItem(K); render(); };
+  const swap = n => {
+    const candidate=A.clean(normalize(n)), text=JSON.stringify(candidate);
+    V.put(st,K,text); s=candidate; last=text; render();
+  };
+  // Build and verify the whole step before changing the screen or granting XP.
+  // An older open tab may read the new round but cannot submit against the old one.
+  function updateWill(line,revision,change) {
+    const incoming=other();
+    if (incoming && !A.sameLine(s,incoming)) { location.reload(); return false; }
+    if (incoming) { A.merge(s,incoming); last=st.getItem(K); }
+    if (last!==st.getItem(K) || line!==(s.line||'') || revision!==(s.v11?.lessons?.L02?.revision||0)) return false;
+    const next=JSON.parse(JSON.stringify(s)), d=HPLessonCore.lessonData(next,'L02');
+    change(d,next.v11,next); d.revision=revision+1;
+    if(!valid(next)||!HPLessonCore.validV11(next.v11)||(d.active&&!HPWill.validRun(d.active))) throw Error('Invalid lesson step');
+    const text=JSON.stringify(next); V.put(st,K,text); last=text; s=next; return true;
+  }
   addEventListener('storage', e => { if (e.key !== K || busy()) return; const o = other(); if (!o) return; if (!A.sameLine(s, o)) { location.reload(); return; } A.merge(s, o); last = st.getItem(K); render(); });
   /* 3. Restore: keep the present game first, read old and full backups, refuse bad files. */
   const warn = t => { notice = t; render(); };
@@ -1049,21 +1257,31 @@ root.HPLevel01 = lesson;
   };
   const download = (text, name) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
   /* 4. The screen: measures, past lives, safety. */
-  let span = 'month', sure = false; const of = x => x && x.n ? `${x.r} of ${x.n}` : 'Not enough yet';
+  let span = 'month', sure = false, subject = 'L01'; const of = x => x && x.n ? `${x.r} of ${x.n}` : 'Not enough yet';
   function draw() {
     let sec = document.querySelector('#ascension');
     if (!sec) { sec = el('section'); sec.id = 'ascension'; document.querySelector('#backup').before(sec); const a = el('a', 'Progress'); a.href = '#ascension'; const nav = document.querySelector('nav'); nav.insertBefore(a, nav.children[2]); }
     sec.replaceChildren(); el('h2', 'Your progress', sec);
+    if(s.level===0) subject='L01';
+    if(s.level>0){
+      const select=el('select','',el('label','Lesson',sec));
+      for(const lesson of [self.HPLevel01,self.HPLevel02]) el('option',lesson.title,select).value=lesson.id;
+      select.value=subject; select.onchange=()=>{subject=select.value;draw();};
+    }
     const row = el('p', '', sec); for (const k of Object.keys(A.SPAN)) { const x = el('button', k[0].toUpperCase() + k.slice(1), row); x.type = 'button'; x.setAttribute('aria-pressed', k === span); x.style.cssText = 'width:auto;padding:8px 14px;min-height:44px;margin:0 6px 6px 0;' + (k === span ? 'outline:2px solid #ffe39a' : ''); x.onclick = () => { span = k; draw(); }; }
-    const L = self.HPLevel01, r = A.report(s, L, span, HPLessonCore.dayNum()), t = el('dl', '', sec), line = (a, c) => { const d = el('dt', a, t); d.style.fontWeight = '700'; el('dd', c, t).style.margin = '0 0 10px'; };
+    const L = subject==='L02'?self.HPLevel02:self.HPLevel01, r = A.report(s, L, span, HPLessonCore.dayNum()), t = el('dl', '', sec), line = (a, c) => { const d = el('dt', a, t); d.style.fontWeight = '700'; el('dd', c, t).style.margin = '0 0 10px'; };
     line('Knowledge learned', of(r.knowledgeAcquired)); line('Knowledge kept a week or more', r.knowledgeRetained ? `${of(r.knowledgeRetained)}, after up to ${r.knowledgeRetained.longestGapDays} days` : 'No later check yet');
     line('Days practiced', `${r.consistency.daysPracticed}, plus ${r.consistency.restDays} rest days`);
-    line('Skill change', r.skillImprovement.before.n && r.skillImprovement.after.n ? `${of(r.skillImprovement.before)} at first, ${of(r.skillImprovement.after)} lately. ${r.skillImprovement.verdict.text}${r.skillImprovement.enough ? '' : '. More tests are needed for a fair answer'}` : 'Needs tests on two different days');
+    if(subject==='L02'){
+      const st=HPWill.status(s,HPLessonCore.dayNum());
+      line('Focused Will · all time',st.state+(st.due!==null?(st.ready?' · Check ready':' · Next check '+HPLessonCore.dayText(st.due)):''));
+      line('On-time starts · all time',(st.initial===null?'First five pending':'First five · '+st.initial+'/5')+' · Latest '+(st.count?st.hits+'/'+st.count:'pending')+' · '+st.blocked+' blocked');
+    } else line('Skill change', r.skillImprovement.before.n && r.skillImprovement.after.n ? `${of(r.skillImprovement.before)} at first, ${of(r.skillImprovement.after)} lately. ${r.skillImprovement.verdict.text}${r.skillImprovement.enough ? '' : '. More tests are needed for a fair answer'}` : 'Needs tests on two different days');
     line('Used in real life', `${r.application.done} missions, ${r.application.checkedByPartner} with a partner, ${r.application.dailyLogs} daily logs`);
     line('Confidence and accuracy', r.confidence.sure.n ? `When sure: right ${of(r.confidence.sure)}. When not sure: ${of(r.confidence.unsure)}${r.confidence.enough ? '' : '. Too few answers to judge'}` : 'No answers yet');
     line('Practice this next', r.needsWork ? `${r.needsWork.name}: ${of(r.needsWork)}` : 'Nothing stands out');
     el('small', 'Seven separate measures. They describe this training only, not human potential.', sec);
-    el('h2', 'Begin again', sec).style.marginTop = '28px'; el('p', `Life ${(s.rebirth && s.rebirth.cycle) || 1}. Start fresh at Level 1. This whole game is stored first and can be brought back.`, sec);
+    const restart=el('h2', 'Begin again', sec); restart.id='rebirth'; restart.style.marginTop='28px'; el('p', `Life ${(s.rebirth && s.rebirth.cycle) || 1}. Start fresh at Level 1. This whole game is stored first and can be brought back.`, sec);
     const g = el('button', sure ? 'Yes, store this game and begin again' : 'Begin a new life', sec); g.type = 'button'; g.style.minHeight = '44px';
     g.onclick = () => { if (busy()) return; if (!sure) { sure = true; draw(); return; } sure = false; try { const n = A.begin(st, s, now()); notice = 'A new life has begun. The last one is stored below.'; swap(n); } catch (e) { warn(/quota/i.test(e.name + e.message) ? 'This phone has no room for the archive. Nothing was changed.' : e.message); } };
     if (sure) { const c = el('button', 'Keep playing this life', sec); c.type = 'button'; c.style.cssText = 'min-height:44px;margin-left:8px'; c.onclick = () => { sure = false; draw(); }; }
@@ -1076,6 +1294,256 @@ root.HPLevel01 = lesson;
   }
   const before = render; render = function () { before(); draw(); }; draw();
   if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {});
-  self.HPAscensionScreen = { draw };
+  self.HPAscensionScreen = { draw, updateWill };
 })();
 /* ===== ASCENSION END ===== */</script>
+<script>
+/* Focused Will · standalone mobile panel. User-entered strings are text only. */
+(function(){
+'use strict';
+const C=HPLessonCore,W=HPWill,root=document.createElement('section');
+root.id='focus';root.setAttribute('aria-label','Focused Will');
+const el=(parent,tag,text,cls)=>{
+  const e=document.createElement(tag);
+  if(cls)e.className=cls;
+  if(text!==undefined)e.textContent=text;
+  parent.append(e);return e;
+};
+const button=(parent,label,fn,cls='')=>{
+  const b=el(parent,'button',label,cls);b.type='button';
+  b.onclick=()=>{if(b.isConnected&&!b.disabled)fn();};return b;
+};
+const link=(parent,text,target)=>{const a=el(parent,'a',text,'fwLink');a.href='#'+target;return a;};
+const panel=()=>el(root,'div','','panel');
+const day=C.dayNum, fmt=n=>new Date(n*86400000).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'});
+const dNow=()=>s.v11?.lessons?.L02;
+let paused=false,notice='',drawnDay=null,line=null,version=0;
+const outcomes={hit:'Started within 10 minutes',late:'Started later',miss:'Had the chance but did not start',blocked:'No opportunity'};
+const modes={normal:['I put my keys down','open my project and write one line','write it on paper instead'],
+  duty:['I am relieved and safely off task','review one personal note','use my next free break or rest'],
+  family:['we finish dinner','invite everyone to pick a story','ask again another evening']};
+const safePlan=p=>p&&typeof p.id==='string'&&Object.hasOwn(modes,p.mode)&&['cue','action','fallback'].every(k=>typeof p[k]==='string'&&p[k].trim().length>0&&p[k].length<=120);
+function alertBox(msg){
+  root.querySelector('[role=alert]')?.remove();
+  const box=el(root,'p',msg);box.setAttribute('role','alert');root.prepend(box);root.scrollIntoView();
+}
+function jump(){
+  root.scrollIntoView({block:'start'});
+  const h=root.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true});}
+}
+function commit(change,message='',all=false){
+  try{
+    if(!HPAscensionScreen.updateWill(line,version,change)){
+      notice='Another tab updated this lesson. The latest saved step is here. Please try again.';render();jump();return;
+    }
+  }catch(err){
+    alertBox('This step could not be saved. Your previous checkpoint is intact. Free up storage or export your progress, then try again.');return;
+  }
+  notice=message;paused=false;
+  if(all)render();else {draw();HPAscensionScreen.draw();}
+  jump();
+}
+function title(tag,text){
+  const icon=el(root,'div','','mark');
+  icon.setAttribute('aria-hidden','true');
+  icon.innerHTML='<svg viewBox="0 0 64 64" width="100%" fill="none" stroke="#e7c887"><circle cx="32" cy="32" r="26" opacity=".45"/><path d="M32 1 51 32 32 63 13 32Z M1 32H63 M32 1V63"/><path fill="#302941" d="M32 13 41 32 32 51 23 32Z"/><circle cx="32" cy="32" r="4" fill="#e7c887"/></svg>';
+  el(root,'small',tag,'eyebrow');el(root,'h2',text);
+  if(notice){const n=el(root,'p',notice,'good');n.setAttribute('role','status');notice='';}
+}
+function progress(count,n){
+  const strip=el(root,'div','','strip');strip.setAttribute('aria-hidden','true');
+  for(let i=0;i<n;i++)el(strip,'span','',i<count?'past':i===count?'here':'');
+}
+function play(a){
+  const k=a.stage,{item,order,i}=W.trial(a),exam=k==='exam',n=exam?14:3;
+  const step={baseline:'First look',guided:'Build a plan',exam:'Independent check'}[k];
+  title('Level 02 · '+step,'Focused Will');
+  if(k==='baseline'&&i===3){
+    el(root,'h3','First look · '+C.total(W.score(a,k)).r+' of 3');
+    el(root,'p','A good plan names a cue you can notice, a first move you control and a backup for the most likely obstacle.');
+    el(panel(),'p','When I close my laptop, I’ll read one paragraph. If I left the book at home, I’ll use my saved copy.');
+    button(root,'Build a plan together',()=>commit(d=>d.active.stage='guided'));
+  }else if(k==='guided'&&a.feedback){
+    const q=W.guided[i-1];
+    el(root,'h3',a.guided[i-1]===0?'That fits.':'Try this repair.');
+    el(root,'p',q.why);
+    const p=panel();el(p,'small','Your repaired plan','eyebrow');
+    el(p,'p',W.guided.slice(0,i).map(x=>x.choices[0]).join(' · '));
+    if(i===3)el(root,'p','Next come 14 different situations. Choose an answer, then mark how sure you are. Only the answers affect your score. You need 12 correct.');
+    button(root,i===3?'Start assessment':'Continue building',()=>commit(d=>{d.active.feedback=false;if(i===3)d.active.stage='exam';}));
+  }else{
+    el(root,'small',(exam?'Assessment':step)+' · '+(i+1)+' of '+n+(exam?' · 12 to pass':''));
+    progress(i,n);
+    if(k==='guided'&&i>0)el(root,'small',W.guided.slice(0,i).map(x=>x.choices[0]).join(' · '),'good');
+    el(root,'h3',item.prompt);
+    const choices=el(root,'div');let pick=null;
+    const submit=sure=>commit((d,v,next)=>{
+      const a=d.active;a[k].push(pick);
+      if(k==='guided')a.feedback=true;
+      if(exam){a.sure.push(sure);if(a.exam.length===14)W.finish(next,day(),new Date().toISOString());}
+    },'',exam&&i===13);
+    const buttons=order.map((id,pos)=>{
+      const b=button(choices,item.choices[id],()=>{
+        pick=id;buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        controls.querySelectorAll('button').forEach(x=>x.disabled=false);
+        if(controls.getBoundingClientRect().bottom>innerHeight)controls.scrollIntoView({block:'nearest'});
+      },'alt answer');
+      b.dataset.label='ABC'[pos];b.setAttribute('aria-pressed','false');return b;
+    });
+    if(exam)el(root,'small','Submit your answer with a confidence rating.');
+    const controls=el(root,'div','','pair');
+    if(exam){button(controls,'Unsure',()=>submit(false),'alt');button(controls,'Sure',()=>submit(true));}
+    else button(controls,k==='guided'?'Check this step':'Submit answer',()=>submit(false));
+    controls.querySelectorAll('button').forEach(x=>x.disabled=true);
+  }
+  button(root,'Pause lesson',()=>{paused=true;draw();jump();},'alt');
+  el(root,'small','Each submitted answer is saved on this device.');
+}
+function planText(p,plan){
+  el(p,'p','When '+plan.cue+', I will '+plan.action+'.');
+  el(p,'p','If blocked, I will '+plan.fallback+'.','muted');
+}
+function builder(){
+  const f=el(root,'form');f.id='will-plan';
+  el(f,'h3','Choose one real plan');
+  el(f,'small','Keep details general. Your plan stays on this device and in your exported checkpoints.');
+  const wrap=el(f,'label','Setting'),sel=el(wrap,'select');sel.name='mode';
+  for(const [k,v] of Object.entries({normal:'Everyday',duty:'After duty',family:'Family'}))el(sel,'option',v).value=k;
+  const tip=el(f,'small');
+  const fields=['When…','I will…','If blocked, I will…'].map((label,i)=>{
+    const input=el(el(f,'label',label),'input');input.type='text';input.maxLength=120;input.required=true;input.name=['cue','action','fallback'][i];input.autocomplete='off';return input;
+  });
+  const go=el(f,'button','Save my plan');go.type='submit';
+  const changed=()=>{
+    fields.forEach((field,i)=>field.placeholder=modes[sel.value][i]);
+    tip.textContent={normal:'Use a cue you will notice and a first move you can start in ten minutes.',duty:'Only when relieved and safely off task. Keep it under two minutes. Rest comes first.',family:'Invite, never pressure. Put the phone away together. Only your own actions count.'}[sel.value];
+    go.disabled=fields.some(x=>!x.value.trim());
+  };
+  let previousMode=sel.value;
+  f.oninput=changed;sel.onchange=()=>{
+    fields.forEach((x,i)=>{if(x.value===modes[previousMode][i])x.value=modes[sel.value][i];});
+    previousMode=sel.value;changed();
+  };changed();
+  button(f,'Use this example',()=>{fields.forEach((x,i)=>{if(!x.value.trim())x.value=modes[sel.value][i];});changed();},'alt');
+  f.onsubmit=e=>{
+    e.preventDefault();if(go.disabled)return;
+    const [cue,action,fallback]=fields.map(x=>x.value.trim());
+    const plan={id:'plan-'+Date.now()+'-'+C.newSeed(),mode:sel.value,cue,action,fallback,created:day()};
+    if(safePlan(plan))commit(d=>{d.plan=plan;},'Plan saved. Come back after your cue.');
+  };
+}
+function reportPlan(plan){
+  el(root,'h3','Your next move');
+  const p=panel();planText(p,plan);
+  el(p,'small','Start within ten minutes of your cue. If needed, use your backup. Report only after the opportunity has passed.');
+  const f=el(root,'form');f.id='will-report';
+  const sel=el(el(f,'label','How did it go?'),'select');sel.name='outcome';sel.required=true;
+  el(sel,'option','Choose a result…').value='';
+  for(const [k,v] of Object.entries(outcomes))el(sel,'option',v).value=k;
+  const partner=el(f,'label'),check=el(partner,'input');check.type='checkbox';
+  partner.append(' A willing adult checked my start (optional).');partner.hidden=true;partner.style.display='none';
+  const go=el(f,'button','Record result');go.disabled=true;
+  sel.onchange=()=>{
+    go.disabled=!sel.value;
+    partner.hidden=sel.value!=='hit';partner.style.display=partner.hidden?'none':'block';
+    if(partner.hidden)check.checked=false;
+  };
+  f.onsubmit=e=>{
+    e.preventDefault();const outcome=sel.value;if(!Object.hasOwn(outcomes,outcome))return;
+    commit((d,v)=>{
+      if(d.plan?.id!==plan.id||v.missions.some(x=>x.id===plan.id))throw Error('Duplicate plan');
+      v.missions.push({...plan,lesson:'L02',day:day(),at:new Date().toISOString(),outcome,done:outcome==='hit',partner:outcome==='hit'&&check.checked});delete d.plan;
+    },outcome==='blocked'?'Recorded without counting it as a miss.':'Result saved. '+outcomes[outcome]+'.');
+  };
+}
+function plans(d,st){
+  el(root,'hr');el(root,'small','Field practice · self-reported','eyebrow');
+  if(safePlan(d?.plan))reportPlan(d.plan);
+  else builder();
+  const p=panel();el(p,'small','Real-world goal','eyebrow');
+  el(p,'h3',st.earned?'Application goal reached':st.hits+' on time · '+st.count+' of 5 logged');
+  el(p,'p','Aim for 4 on-time starts in 5 chances, across at least 3 successful days. A blocked opportunity stays out of the count.');
+  el(p,'small','First five · '+(st.initial===null?'pending':st.initial+'/5')+'   /   Latest · '+(st.count?st.hits+'/'+st.count:'pending')+'   /   Blocked · '+st.blocked);
+  if(st.applied&&!st.earned)el(p,'small','You have the starts. Try on another day to show consistency.');
+  if(st.records.length){
+    const hist=el(root,'details');el(hist,'summary','View plan history ('+st.records.length+')');
+    for(const x of st.records.slice().reverse()){
+      const box=el(hist,'div','','panel');
+      el(box,'small',fmt(x.day)+' · '+outcomes[x.outcome]+(x.partner?' · Partner checked':''));
+      if(safePlan(x))planText(box,x);
+    }
+  }
+}
+function summary(d,st){
+  title('Level 02 · Mastery of Will','Focused Will');
+  const last=st.runs.at(-1),initial=st.runs.find(r=>r.baseline);
+  if(last){
+    const r=C.total(last.exam).r;
+    el(root,'h3',r+'/14 · '+(W.strong(last)?'Passed':'Review and retry'));
+    if(initial)el(root,'small','First look · '+C.total(initial.baseline).r+'/3     Guided plan · '+C.total(initial.practice).r+'/3');
+    if(s.logs[1]?.assessment==='L02')el(root,'p','Level 2 complete · 100 XP earned.'+(s.level===2?' The Inner Eye is open.':' '),'good');
+    else if(s.level>1)el(root,'p','Previous campaign credit kept. Training does not award XP twice.');
+    const review=Array.isArray(last.review)?last.review.filter(pair=>Array.isArray(pair)&&Number.isInteger(pair[0])&&W.bank[pair[0]]&&[1,2].includes(pair[1])):[];
+    if(review.length){
+      const det=el(root,'details');el(det,'summary','Review '+review.length+' missed '+(review.length===1?'case':'cases'));
+      for(const [id,choice] of review){
+        const q=W.bank[id],box=el(det,'div','','panel');
+        el(box,'p',q.prompt);el(box,'small','Your pick · '+q.choices[choice]);el(box,'p',q.choices[0],'good');el(box,'small',q.why);
+      }
+    }
+  }else{
+    el(root,'p','Turn something you keep putting off into a plan you can start in ten minutes.');
+    if(s.level>1)el(root,'small','Your earlier Level 2 credit is safe. Take the assessment here to show this skill.');
+    const p=panel();el(p,'small','Your route','eyebrow');
+    el(p,'p','3 opening choices → 3 guided steps → 14 independent cases');
+    el(p,'small',s.level===1?'12 correct answers open Level 3. Real plans and later checks show what lasts.':'Aim for 12 correct answers. Your existing levels stay open.');
+  }
+  if(W.validRun(d?.active))button(root,'Resume lesson',()=>{paused=false;draw();jump();});
+  else {
+    if(d?.active)el(root,'p','The unfinished round could not be read. Completed results are safe.');
+    const label=!last?'Start Focused Will':st.ready?'Take the follow-up check':!st.first?'Retry assessment':'Practice another set';
+    button(root,label,()=>commit(d=>W.start(d)),st.first&&!st.ready?'alt':'');
+  }
+  if(st.first){
+    const box=panel();el(box,'small','Retention · '+st.state,'eyebrow');
+    el(box,'h3',st.next?(st.ready?'Next check is ready':'Next check · '+fmt(st.due)):'All follow-up checks passed');
+    el(box,'small',st.next?'Score 12/14 again on a different day. Missed days carry no penalty. Early practice does not replace a later check.':'Your delayed checks are complete.');
+    const det=el(box,'details');el(det,'summary','See all check dates');
+    W.gaps.forEach((g,i)=>el(det,'p',(i===0?'Second day':'Day '+g)+' · '+(st.checks[i]?'Passed '+fmt(st.checks[i].day):'From '+fmt(i===st.checks.length?st.due:st.first.day+g))));
+    el(det,'small','Shown takes two passes on different days, at least 24/28 in all. Mastery also needs the 90-day check and the real-world goal.');
+    if(st.checks.length>=4&&!st.earned)el(box,'p','Complete the application goal below for mastery.');
+    if(s.level>1)link(root,s.level===2?'Go to Level 3':'Return to current quest','quest');
+  }
+  plans(d,st);
+}
+function draw(){
+  root.replaceChildren();drawnDay=day();line=s.line||'';
+  const d=dNow();version=d?.revision||0;
+  if(s.level===0){
+    paused=false;
+    title('Level 02 · Locked','Focused Will');el(root,'p','Finish The Observer to open this lesson.');link(root,'Go to The Observer','academy');return;
+  }
+  if(!paused&&W.validRun(d?.active))play(d.active);
+  else summary(d,W.status(s,drawnDay));
+}
+function mount(){
+  const q=document.querySelector('#quest');
+  if(s.level===1){q.replaceChildren(root);q.classList.add('fwHost');}
+  else {q.classList.remove('fwHost');q.after(root);}
+  const academy=document.querySelector('#academy');
+  if(s.level>0){
+    const shortcut=link(academy,s.level===1?'Continue to Level 2 · Focused Will':'Focused Will · practice and checks','focus');
+    academy.prepend(shortcut);
+  }
+  draw();
+}
+const nav=document.querySelector('nav'),focus=link(nav,'Focus','focus');focus.className='';
+nav.prepend(nav.querySelector('[href="#status"]'),nav.querySelector('[href="#quest"]'),focus,nav.querySelector('[href="#backup"]'));
+const before=render;render=function(){before();mount();};mount();
+function refreshDay(){
+  if(day()!==drawnDay&&!document.hidden&&!root.querySelector('input:focus,select:focus')){draw();HPAscensionScreen.draw();}
+}
+document.addEventListener('visibilitychange',refreshDay);addEventListener('pageshow',refreshDay);
+})();
+</script>
+</html>
